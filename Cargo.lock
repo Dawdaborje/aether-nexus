@@ -3293,6 +3293,7 @@ name = "nexus_ui_common"
 version = "0.1.0"
 dependencies = [
  "log",
+ "nexus_auth",
  "nexus_client",
  "nexus_engine",
  "nexus_page_schema",
@@ -3305,6 +3306,7 @@ dependencies = [
  "slint",
  "slint-build",
  "tokio",
+ "toml",
 ]
 
 [[package]]

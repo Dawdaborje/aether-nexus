@@ -6,6 +6,7 @@
 
 slint::include_modules!();
 
+mod config;
 mod logging;
 
 use std::path::PathBuf;
@@ -178,13 +179,37 @@ async fn sign_in_flow(engine: Shared, win: Weak<MainWindow>, dir: PathBuf, addre
     });
 }
 
-/// Build the window, wire it to a fresh engine and run until it closes. `data_dir` holds the one small settings file.
+/// Reach a server and start signing in. A pinned server id (from the config file) must match what the server says.
+async fn connect_flow(engine: Shared, win: Weak<MainWindow>, dir: PathBuf, address: String, pin: Option<String>) {
+    let added = engine.lock().await.add_server(&address).await;
+    set(&win, |w| w.set_busy(false));
+    match added {
+        Ok(found) if pin.as_ref().is_some_and(|p| *p != found) => {
+            log::error!("server id {found} is not the configured one: not signing in");
+            set(&win, |w| w.set_status("This server is not the one the config file names.".into()));
+        }
+        Ok(_) => sign_in_flow(engine, win, dir, address).await,
+        Err(e) => fail(&engine, &win, e).await,
+    }
+}
+
+/// Build the window, wire it to a fresh engine and run until it closes. `data_dir` holds the saved sign-in; `config_path`
+/// is the optional `config.toml` (see `config`) that points the app at a server without typing.
 pub fn run(
     target: &str,
     store: Arc<dyn SecretStore>,
     data_dir: PathBuf,
+    config_path: PathBuf,
 ) -> Result<(), slint::PlatformError> {
-    logging::init();
+    let (config, config_error) = match config::load(&config_path) {
+        Ok(c) => (c.unwrap_or_default(), None),
+        Err(e) => (config::Config::default(), Some(e)),
+    };
+    logging::init(config.log.level.as_deref());
+    match &config_error {
+        Some(e) => log::error!("config not used: {e}"),
+        None => log::info!("config {}: server {:?}", config_path.display(), config.server.address),
+    }
     log::info!("starting {target} v{}", env!("CARGO_PKG_VERSION"));
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -206,12 +231,24 @@ pub fn run(
     let engine: Shared = Arc::new(Mutex::new(Engine::new(descriptor, caps(), info, store, clock)));
     let win = MainWindow::new()?;
     let handle = rt.handle().clone();
+    if let Some(e) = config_error {
+        win.set_status(e.into());
+    }
+    let (wanted, pin) = (config.server.address.clone(), config.server.server_id.clone());
 
-    // Pick up a server we signed in to before.
-    if let Some(saved) = std::fs::read(saved_path(&data_dir))
+    // The config file names a server: use it. A sign-in kept for that same server (and id, if pinned) is resumed.
+    let saved = std::fs::read(saved_path(&data_dir))
         .ok()
         .and_then(|b| serde_json::from_slice::<Saved>(&b).ok())
-    {
+        .filter(|s| wanted.as_ref().is_none_or(|a| *a == s.address) && pin.as_ref().is_none_or(|p| *p == s.server_id));
+    if let (Some(address), None) = (&wanted, &saved) {
+        win.set_address(address.clone().into());
+        win.set_busy(true);
+        let (engine, dir, address, pin) = (engine.clone(), data_dir.clone(), address.clone(), pin.clone());
+        spawn_ui(&handle, &win.as_weak(), |weak| connect_flow(engine, weak, dir, address, pin));
+    }
+    // Pick up a server we signed in to before.
+    if let Some(saved) = saved {
         win.set_address(saved.address.clone().into());
         let (engine, weak) = (engine.clone(), win.as_weak());
         spawn_ui(&handle, &weak, |weak| async move {
@@ -225,18 +262,11 @@ pub fn run(
     }
 
     {
-        let (engine, weak, h, dir) = (engine.clone(), win.as_weak(), handle.clone(), data_dir.clone());
+        let (engine, weak, h, dir, pin) = (engine.clone(), win.as_weak(), handle.clone(), data_dir.clone(), pin.clone());
         win.on_add_server(move |address: SharedString| {
-            let (engine, dir, address) = (engine.clone(), dir.clone(), address.to_string());
+            let (engine, dir, address, pin) = (engine.clone(), dir.clone(), address.to_string(), pin.clone());
             weak.unwrap().set_busy(true);
-            spawn_ui(&h, &weak, |weak| async move {
-                let added = engine.lock().await.add_server(&address).await;
-                set(&weak, |w| w.set_busy(false));
-                match added {
-                    Ok(_) => sign_in_flow(engine, weak, dir, address).await,
-                    Err(e) => fail(&engine, &weak, e).await,
-                }
-            });
+            spawn_ui(&h, &weak, |weak| connect_flow(engine, weak, dir, address, pin));
         });
     }
 

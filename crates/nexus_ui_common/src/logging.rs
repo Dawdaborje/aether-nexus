@@ -42,16 +42,18 @@ fn line(level: log::Level, target: &str, message: &str, millis: u128) -> String 
     format!("{}.{:03} {level:<5} {target}: {message}", millis / 1000, millis % 1000)
 }
 
-fn level() -> LevelFilter {
+/// `NEXUS_LOG`, then the config file's level, then the build's default.
+fn level(from_config: Option<&str>) -> LevelFilter {
     std::env::var("NEXUS_LOG")
         .ok()
         .and_then(|v| v.parse().ok())
+        .or_else(|| from_config?.parse().ok())
         .unwrap_or(if cfg!(debug_assertions) { LevelFilter::Debug } else { LevelFilter::Info })
 }
 
 /// Safe to call twice (a second call is ignored).
-pub fn init() {
-    let level = level();
+pub fn init(from_config: Option<&str>) {
+    let level = level(from_config);
     if log::set_boxed_logger(Box::new(Logger(level))).is_ok() {
         log::set_max_level(LevelFilter::Trace); // the logger filters; our crates and the rest differ
     }

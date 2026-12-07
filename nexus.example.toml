@@ -1,0 +1,8 @@
+# Copy to nexus.toml (desktop run, or NEXUS_CONFIG=path) or push to the phone with `just push-config`.
+
+[server]
+address = "https://aether.example.com"   # connect here at start, no typing
+# server_id = "srv_..."                  # optional: refuse any other server
+
+[log]
+level = "debug"                          # trace | debug | info | warn | error (NEXUS_LOG overrides)

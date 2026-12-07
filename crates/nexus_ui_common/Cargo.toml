@@ -17,6 +17,8 @@ tokio = { workspace = true, features = ["rt-multi-thread"] }
 serde.workspace = true
 serde_json.workspace = true
 semver.workspace = true
+nexus_auth = { path = "../nexus_auth" }
+toml = { version = "1", default-features = false, features = ["parse", "serde"] }
 
 [build-dependencies]
 slint-build = "1.19"
