@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "tokplug.lead_edit",
+  "plugin": "tokplug",
+  "revision": "e2e-1",
+  "title": { "key": "tokplug.lead_edit.title", "default": "Edit lead" },
+  "route": "/leads/edit",
+  "roles": ["tokplug.staff"],
+  "requires_widgets": ["button", "column", "form", "text_input"],
+  "data": [{ "kind": "record", "id": "record", "model": "lead", "fields": ["title", "amount"], "page_size": 1 }],
+  "root": {
+    "widget": "column",
+    "children": [
+      { "widget": "form", "data": "record", "children": [
+        { "widget": "text_input", "field": "title", "text": { "key": "tokplug.lead_edit.title_label", "default": "Title" } }
+      ] },
+      { "widget": "button", "action": "save", "text": { "key": "tokplug.lead_edit.save", "default": "Save" } },
+      { "widget": "button", "action": "remove", "text": { "key": "tokplug.lead_edit.remove", "default": "Delete" } }
+    ]
+  },
+  "actions": [
+    { "kind": "invoke", "id": "save", "source": "record", "operation": "update" },
+    { "kind": "invoke", "id": "remove", "source": "record", "operation": "delete" }
+  ]
+}

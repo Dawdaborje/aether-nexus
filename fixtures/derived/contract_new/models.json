@@ -1,0 +1,40 @@
+[
+  {
+    "name": "contract",
+    "fields": [
+      {
+        "name": "number",
+        "type": "string"
+      },
+      {
+        "name": "customer",
+        "type": "string",
+        "label": "Customer name"
+      },
+      {
+        "name": "status",
+        "type": "select",
+        "options": [
+          {
+            "value": "open"
+          },
+          {
+            "value": "closed"
+          }
+        ]
+      },
+      {
+        "name": "amount",
+        "type": "decimal"
+      },
+      {
+        "name": "owner",
+        "type": "string"
+      },
+      {
+        "name": "signed",
+        "type": "bool"
+      }
+    ]
+  }
+]

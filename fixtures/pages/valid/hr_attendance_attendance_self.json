@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "hr_attendance.attendance_self",
+  "plugin": "hr_attendance",
+  "revision": "1",
+  "title": {
+    "key": "hr_attendance.attendance_self.title",
+    "default": "Attendance"
+  },
+  "route": "/attendance",
+  "roles": [
+    "everyone"
+  ],
+  "requires_widgets": [
+    "button",
+    "column",
+    "list",
+    "text"
+  ],
+  "data": [
+    {
+      "kind": "operation",
+      "id": "days",
+      "operation": "my_days"
+    },
+    {
+      "kind": "operation",
+      "id": "punch",
+      "operation": "punch_now"
+    }
+  ],
+  "root": {
+    "widget": "column",
+    "children": [
+      {
+        "widget": "button",
+        "action": "punch_now",
+        "text": {
+          "key": "hr_attendance.attendance_self.punch",
+          "default": "Punch in / out"
+        }
+      },
+      {
+        "widget": "list",
+        "data": "days",
+        "children": [
+          {
+            "widget": "text",
+            "field": "work_date"
+          },
+          {
+            "widget": "text",
+            "field": "status"
+          },
+          {
+            "widget": "text",
+            "field": "worked_min"
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "kind": "invoke",
+      "id": "punch_now",
+      "source": "punch"
+    }
+  ]
+}

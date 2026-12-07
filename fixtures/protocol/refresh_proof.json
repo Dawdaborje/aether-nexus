@@ -1,0 +1,9 @@
+{
+  "_": "Deterministic: ed25519 signatures are. The client (nexus_auth) and the server (access::nexus_auth) must both agree with this.",
+  "seed_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+  "public_key_b64": "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=",
+  "refresh_token": "aer_golden_refresh_token",
+  "timestamp": 1700000000,
+  "message": "nexus-refresh:643a7333bd60fac0d3ac7c52ce716e7ebb38d0d36decb87e35891dd6850c48fd:1700000000",
+  "signature_b64": "71Dd4jUzSGl2cmzPe1d+YSeTJSJ2riwisx9AyCdcWR5Wi+yTBb5eXjrucNzDEZO+F7osm2o9iwFNpqOnk9ZQDQ=="
+}

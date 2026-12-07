@@ -1,0 +1,20 @@
+[package]
+name = "nexus_engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nexus_protocol = { path = "../nexus_protocol" }
+nexus_page_schema = { path = "../nexus_page_schema" }
+nexus_client = { path = "../nexus_client" }
+nexus_auth = { path = "../nexus_auth" }
+nexus_platform = { path = "../nexus_platform" }
+serde_json.workspace = true
+url.workspace = true
+rand.workspace = true
+
+[dev-dependencies]
+nexus_testkit = { path = "../nexus_testkit" }
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+semver.workspace = true

@@ -1,0 +1,12 @@
+[package]
+name = "nexus_platform_android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nexus_platform = { path = "../nexus_platform" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"

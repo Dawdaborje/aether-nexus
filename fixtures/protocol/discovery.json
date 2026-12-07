@@ -1,0 +1,9 @@
+{
+  "server_id": "srv_01J0EXAMPLE",
+  "protocol_min": 1,
+  "protocol_max": 1,
+  "auth_methods": ["authorization_code_pkce", "device_code"],
+  "min_client_versions": {"desktop": "1.0.0", "mobile": "1.0.0"},
+  "organizations_selectable": false,
+  "server_time": "2026-12-05T09:00:00Z"
+}

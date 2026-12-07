@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "hrms.dashboard",
+  "plugin": "hrms",
+  "revision": "01J0A",
+  "title": {"key": "hrms.dashboard.title", "default": "Dashboard"},
+  "route": "/hr",
+  "requires_widgets": ["empty_state", "grid", "list", "master_detail", "record_detail", "section", "text"],
+  "derived": true,
+  "data": [
+    {"kind": "record", "id": "staff", "model": "employee", "fields": ["name", "role"], "page_size": 25},
+    {"kind": "operation", "id": "headcount", "operation": "headcount_report"}
+  ],
+  "root": {"widget": "section", "text": {"key": "hrms.team", "default": "Team"}, "children": [
+    {"widget": "grid", "cols": {"base": 1, "medium": 2, "expanded": 3}, "children": [
+      {"widget": "text", "text": {"key": "hrms.welcome", "default": "Welcome"}},
+      {"widget": "empty_state", "data": "headcount"}
+    ]},
+    {"widget": "master_detail", "children": [
+      {"widget": "list", "data": "staff", "columns": [{"field": "name", "label": "Name"}, {"field": "role", "label": "Role", "priority": 2}]},
+      {"widget": "record_detail", "data": "staff"}
+    ]}
+  ]},
+  "actions": []
+}

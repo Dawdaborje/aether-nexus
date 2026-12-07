@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "hr_payroll.payslips",
+  "plugin": "hr_payroll",
+  "revision": "1",
+  "title": {
+    "key": "hr_payroll.payslips.title",
+    "default": "Payslips"
+  },
+  "route": "/payslips",
+  "roles": [
+    "everyone"
+  ],
+  "requires_widgets": [
+    "column",
+    "list",
+    "text"
+  ],
+  "data": [
+    {
+      "kind": "operation",
+      "id": "slips",
+      "operation": "my_payslips"
+    }
+  ],
+  "root": {
+    "widget": "column",
+    "children": [
+      {
+        "widget": "list",
+        "data": "slips",
+        "children": [
+          {
+            "widget": "text",
+            "field": "currency"
+          },
+          {
+            "widget": "text",
+            "field": "gross"
+          },
+          {
+            "widget": "text",
+            "field": "net"
+          }
+        ]
+      }
+    ]
+  },
+  "actions": []
+}

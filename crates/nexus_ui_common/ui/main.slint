@@ -1,0 +1,151 @@
+// The screens both apps share (architecture.md section 3). Draws and forwards taps; holds no business state.
+import { ListView } from "std-widgets.slint";
+
+export global Theme {
+    out property <color> bg: #f6f7f9;
+    out property <color> surface: #ffffff;
+    out property <color> text: #14181f;
+    out property <color> muted: #5b6573;
+    out property <color> accent: #1f5fd1;
+    out property <color> error: #b3261e;
+    out property <length> pad: 16px;
+}
+
+// Size classes of section 5.3a: compact < 600px, medium < 840px, else expanded.
+export global Responsive {
+    in property <length> width;
+    out property <string> size-class: width < 600px ? "compact" : width < 840px ? "medium" : "expanded";
+}
+
+export struct Item { title: string, subtitle: string }
+export struct Entry { id: string, label: string, group: string }
+
+component Btn inherits Rectangle {
+    in property <string> label;
+    callback clicked;
+    min-height: 48px; // touch target
+    background: ta.pressed ? Theme.accent.darker(0.2) : Theme.accent;
+    border-radius: 8px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Text { text: root.label; color: white; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component MainWindow inherits Window {
+    // "connect" | "code" | "catalog" | "page"
+    in property <string> screen: "connect";
+    in property <string> status;
+    in property <bool> busy;
+    in property <string> user-code;
+    in property <string> verify-url;
+    in property <string> page-title;
+    in property <string> page-note; // shown instead of rows when the page cannot be drawn
+    in property <[Entry]> entries;
+    in property <[Item]> items;
+    in-out property <string> address;
+
+    callback add-server(string);
+    callback start-sign-in();
+    callback open-page(string);
+    callback back();
+    callback sign-out();
+
+    title: "MyAether";
+    min-width: 320px;
+    background: Theme.bg;
+    init => { Responsive.width = self.width; }
+    changed width => { Responsive.width = self.width; }
+
+    HorizontalLayout { alignment: center;
+    VerticalLayout {
+        alignment: start;
+        padding: Theme.pad;
+        spacing: 12px;
+        max-width: 720px;
+        horizontal-stretch: 1;
+
+        if root.status != "": Text {
+            text: root.status;
+            color: Theme.error;
+            wrap: word-wrap;
+            accessible-role: text;
+        }
+
+        if root.screen == "connect": VerticalLayout {
+            spacing: 12px;
+            Text { text: "Connect to your server"; font-size: 22px; color: Theme.text; accessible-role: text; }
+            addr := TextInput {
+                text <=> root.address;
+                single-line: true;
+                input-type: text;
+                font-size: 16px;
+                color: Theme.text;
+                accessible-role: text-input;
+                accessible-label: "Server address";
+                accessible-placeholder-text: "https://aether.example.com";
+            }
+            Btn { label: root.busy ? "Connecting…" : "Connect"; clicked => { if (!root.busy) { root.add-server(addr.text); } } }
+        }
+
+        if root.screen == "code": VerticalLayout {
+            spacing: 12px;
+            Text { text: "Sign in"; font-size: 22px; color: Theme.text; accessible-role: text; }
+            Text { text: "On any browser open:"; color: Theme.muted; wrap: word-wrap; }
+            Text { text: root.verify-url; color: Theme.accent; wrap: word-wrap; accessible-role: text; }
+            Text { text: "and enter the code"; color: Theme.muted; }
+            Text { text: root.user-code; font-size: 32px; font-weight: 700; color: Theme.text; accessible-role: text; }
+            Text { text: "Waiting for approval…"; color: Theme.muted; }
+        }
+
+        if root.screen == "catalog": VerticalLayout {
+            spacing: 8px;
+            Text { text: "Pages"; font-size: 22px; color: Theme.text; accessible-role: text; }
+            Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: 8px;
+                    for e in root.entries: Rectangle {
+                        height: 56px;
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        accessible-role: button;
+                        accessible-label: e.label;
+                        accessible-action-default => { root.open-page(e.id); }
+                        VerticalLayout {
+                            padding: 8px;
+                            Text { text: e.label; color: Theme.text; font-size: 16px; }
+                            Text { text: e.group; color: Theme.muted; font-size: 12px; }
+                        }
+                        TouchArea { clicked => { root.open-page(e.id); } }
+                    }
+                }
+            }
+            Btn { label: "Sign out"; clicked => { root.sign-out(); } }
+        }
+
+        if root.screen == "page": VerticalLayout {
+            spacing: 8px;
+            Btn { label: "Back"; clicked => { root.back(); } }
+            Text { text: root.page-title; font-size: 22px; color: Theme.text; wrap: word-wrap; accessible-role: text; }
+            if root.page-note != "": Text { text: root.page-note; color: Theme.muted; wrap: word-wrap; }
+            // ListView virtualises, so a 1,000-row list stays cheap (the gate A bar).
+            ListView {
+                vertical-stretch: 1;
+                for it in root.items: Rectangle {
+                    height: 56px;
+                    background: Theme.surface;
+                    accessible-role: list-item;
+                    accessible-label: it.title + ", " + it.subtitle;
+                    VerticalLayout {
+                        padding: 8px;
+                        Text { text: it.title; color: Theme.text; font-size: 16px; overflow: elide; }
+                        Text { text: it.subtitle; color: Theme.muted; font-size: 12px; overflow: elide; }
+                    }
+                }
+            }
+        }
+    }
+    }
+}

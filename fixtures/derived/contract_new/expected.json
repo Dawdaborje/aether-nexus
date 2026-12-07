@@ -1,0 +1,85 @@
+{
+  "actions": [
+    {
+      "id": "submit",
+      "kind": "invoke",
+      "operation": "create",
+      "source": "record"
+    }
+  ],
+  "data": [
+    {
+      "fields": [
+        "number",
+        "status",
+        "signed"
+      ],
+      "id": "record",
+      "kind": "record",
+      "model": "contract",
+      "page_size": 1
+    }
+  ],
+  "derived": true,
+  "id": "contracts.contract_new",
+  "plugin": "contracts",
+  "requires_widgets": [
+    "button",
+    "checkbox",
+    "column",
+    "form",
+    "selection",
+    "text_input"
+  ],
+  "revision": "rev1",
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "field": "number",
+            "text": {
+              "default": "Number",
+              "key": "contracts.contract_new.number"
+            },
+            "widget": "text_input"
+          },
+          {
+            "field": "status",
+            "text": {
+              "default": "Status",
+              "key": "contracts.contract_new.status"
+            },
+            "widget": "selection"
+          },
+          {
+            "field": "signed",
+            "text": {
+              "default": "Signed?",
+              "key": "contracts.contract_new.signed"
+            },
+            "widget": "checkbox"
+          }
+        ],
+        "data": "record",
+        "widget": "form"
+      },
+      {
+        "action": "submit",
+        "text": {
+          "default": "Save",
+          "key": "contracts.contract_new.submit"
+        },
+        "visible_if": "can.create",
+        "widget": "button"
+      }
+    ],
+    "widget": "column"
+  },
+  "route": "/contracts/new",
+  "schema": 1,
+  "title": {
+    "default": "New contract",
+    "key": "contracts.contract_new.title"
+  }
+}

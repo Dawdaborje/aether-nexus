@@ -1,0 +1,1 @@
+the view uses `function`, which the native page cannot show yet

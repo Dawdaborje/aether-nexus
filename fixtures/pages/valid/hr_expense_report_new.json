@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "hr_expense.report_new",
+  "plugin": "hr_expense",
+  "revision": "1",
+  "title": {
+    "key": "hr_expense.report_new.title",
+    "default": "New report"
+  },
+  "route": "/expenses/new",
+  "roles": [
+    "everyone"
+  ],
+  "requires_widgets": [
+    "button",
+    "column",
+    "form",
+    "text_input"
+  ],
+  "data": [
+    {
+      "kind": "operation",
+      "id": "create",
+      "operation": "new_report"
+    }
+  ],
+  "root": {
+    "widget": "column",
+    "children": [
+      {
+        "widget": "form",
+        "data": "create",
+        "children": [
+          {
+            "widget": "text_input",
+            "field": "purpose",
+            "text": {
+              "key": "hr_expense.report_new.purpose",
+              "default": "Purpose"
+            }
+          }
+        ]
+      },
+      {
+        "widget": "button",
+        "action": "save",
+        "text": {
+          "key": "hr_expense.report_new.save",
+          "default": "Create"
+        }
+      }
+    ]
+  },
+  "actions": [
+    {
+      "kind": "invoke",
+      "id": "save",
+      "source": "create"
+    }
+  ]
+}

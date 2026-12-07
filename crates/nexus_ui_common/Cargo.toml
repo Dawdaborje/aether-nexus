@@ -1,0 +1,24 @@
+[package]
+name = "nexus_ui_common"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[dependencies]
+nexus_protocol = { path = "../nexus_protocol" }
+nexus_page_schema = { path = "../nexus_page_schema" }
+nexus_client = { path = "../nexus_client" }
+nexus_engine = { path = "../nexus_engine" }
+nexus_platform = { path = "../nexus_platform" }
+slint = "1.19"
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+serde.workspace = true
+serde_json.workspace = true
+semver.workspace = true
+
+[build-dependencies]
+slint-build = "1.19"
+
+[dev-dependencies]
+nexus_testkit = { path = "../nexus_testkit" }

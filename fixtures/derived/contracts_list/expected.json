@@ -1,0 +1,66 @@
+{
+  "actions": [],
+  "data": [
+    {
+      "fields": [
+        "number",
+        "customer",
+        "status",
+        "amount",
+        "owner"
+      ],
+      "id": "rows",
+      "kind": "record",
+      "model": "contract",
+      "page_size": 50
+    }
+  ],
+  "derived": true,
+  "id": "contracts.contracts_list",
+  "plugin": "contracts",
+  "requires_widgets": [
+    "list"
+  ],
+  "revision": "rev1",
+  "roles": [
+    "contracts.sales"
+  ],
+  "root": {
+    "columns": [
+      {
+        "field": "number",
+        "label": "Number",
+        "priority": 1
+      },
+      {
+        "field": "customer",
+        "label": "Customer name",
+        "priority": 1
+      },
+      {
+        "field": "status",
+        "label": "State",
+        "priority": 2
+      },
+      {
+        "field": "amount",
+        "label": "Amount",
+        "priority": 2
+      },
+      {
+        "field": "owner",
+        "label": "Owner",
+        "priority": 3
+      }
+    ],
+    "data": "rows",
+    "presentation": "auto",
+    "widget": "list"
+  },
+  "route": "/contracts",
+  "schema": 1,
+  "title": {
+    "default": "Contracts",
+    "key": "contracts.contracts_list.title"
+  }
+}

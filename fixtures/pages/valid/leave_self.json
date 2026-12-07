@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "id": "hr_leave.leave_self",
+  "plugin": "hr_leave",
+  "revision": "2",
+  "title": {
+    "key": "hr_leave.self.title",
+    "default": "My leave"
+  },
+  "route": "/leave",
+  "requires_widgets": [
+    "button",
+    "column",
+    "list",
+    "section",
+    "text"
+  ],
+  "data": [
+    {
+      "kind": "operation",
+      "id": "balances",
+      "operation": "my_balances"
+    },
+    {
+      "kind": "operation",
+      "id": "requests",
+      "operation": "my_leave"
+    },
+    {
+      "kind": "operation",
+      "id": "cancel",
+      "operation": "cancel_my_leave"
+    }
+  ],
+  "root": {
+    "widget": "column",
+    "children": [
+      {
+        "widget": "section",
+        "text": {
+          "key": "hr_leave.self.balances",
+          "default": "Balances"
+        },
+        "children": [
+          {
+            "widget": "list",
+            "data": "balances",
+            "children": [
+              {
+                "widget": "text",
+                "field": "name"
+              },
+              {
+                "widget": "text",
+                "field": "available"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "widget": "button",
+        "action": "ask",
+        "text": {
+          "key": "hr_leave.self.ask",
+          "default": "Ask for leave"
+        }
+      },
+      {
+        "widget": "section",
+        "text": {
+          "key": "hr_leave.self.requests",
+          "default": "My requests"
+        },
+        "children": [
+          {
+            "widget": "list",
+            "data": "requests",
+            "action": "cancel_request",
+            "children": [
+              {
+                "widget": "text",
+                "field": "reference"
+              },
+              {
+                "widget": "text",
+                "field": "state"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "kind": "navigate",
+      "id": "ask",
+      "page": "hr_leave.leave_ask"
+    },
+    {
+      "kind": "invoke",
+      "id": "cancel_request",
+      "source": "cancel"
+    }
+  ],
+  "roles": [
+    "everyone"
+  ]
+}

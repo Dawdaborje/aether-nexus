@@ -1,0 +1,1 @@
+<page route="/c" title="C"><view type="list" model="contract"><column field="number"/></view></page>

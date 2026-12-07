@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "id": "hr_expense.reports",
+  "plugin": "hr_expense",
+  "revision": "1",
+  "title": {
+    "key": "hr_expense.reports.title",
+    "default": "Expenses"
+  },
+  "route": "/expenses",
+  "roles": [
+    "everyone"
+  ],
+  "requires_widgets": [
+    "button",
+    "column",
+    "list",
+    "text"
+  ],
+  "data": [
+    {
+      "kind": "operation",
+      "id": "reports",
+      "operation": "my_reports"
+    },
+    {
+      "kind": "operation",
+      "id": "send",
+      "operation": "send_report"
+    }
+  ],
+  "root": {
+    "widget": "column",
+    "children": [
+      {
+        "widget": "list",
+        "data": "reports",
+        "action": "send_row",
+        "children": [
+          {
+            "widget": "text",
+            "field": "number"
+          },
+          {
+            "widget": "text",
+            "field": "purpose"
+          },
+          {
+            "widget": "text",
+            "field": "state"
+          },
+          {
+            "widget": "text",
+            "field": "claimed_total"
+          }
+        ]
+      },
+      {
+        "widget": "button",
+        "action": "new",
+        "text": {
+          "key": "hr_expense.reports.new",
+          "default": "New report"
+        }
+      }
+    ]
+  },
+  "actions": [
+    {
+      "kind": "navigate",
+      "id": "new",
+      "page": "hr_expense.report_new"
+    },
+    {
+      "kind": "invoke",
+      "id": "send_row",
+      "source": "send"
+    }
+  ]
+}

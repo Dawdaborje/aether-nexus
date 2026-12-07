@@ -1,0 +1,16 @@
+[package]
+name = "nexus_auth"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nexus_platform = { path = "../nexus_platform" }
+ed25519-dalek.workspace = true
+rand.workspace = true
+sha2.workspace = true
+base64.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

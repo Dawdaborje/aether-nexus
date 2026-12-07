@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "id": "hr_leave.leave_ask",
+  "plugin": "hr_leave",
+  "revision": "3",
+  "title": {
+    "key": "hr_leave.ask.title",
+    "default": "Ask for leave"
+  },
+  "route": "/leave/ask",
+  "requires_widgets": [
+    "button",
+    "column",
+    "form",
+    "selection",
+    "text",
+    "text_input"
+  ],
+  "data": [
+    {
+      "kind": "operation",
+      "id": "types",
+      "operation": "leave_types"
+    },
+    {
+      "kind": "operation",
+      "id": "preview",
+      "operation": "preview_leave"
+    },
+    {
+      "kind": "operation",
+      "id": "ask",
+      "operation": "ask_for_leave"
+    }
+  ],
+  "root": {
+    "widget": "column",
+    "children": [
+      {
+        "widget": "form",
+        "data": "ask",
+        "children": [
+          {
+            "widget": "selection",
+            "data": "types",
+            "field": "leave_type",
+            "text": {
+              "key": "hr_leave.ask.type",
+              "default": "Kind of leave"
+            }
+          },
+          {
+            "widget": "text_input",
+            "field": "start_date",
+            "text": {
+              "key": "hr_leave.ask.from",
+              "default": "From (YYYY-MM-DD)"
+            }
+          },
+          {
+            "widget": "text_input",
+            "field": "end_date",
+            "text": {
+              "key": "hr_leave.ask.to",
+              "default": "To (YYYY-MM-DD)"
+            }
+          },
+          {
+            "widget": "text_input",
+            "field": "reason",
+            "text": {
+              "key": "hr_leave.ask.reason",
+              "default": "Reason"
+            }
+          }
+        ]
+      },
+      {
+        "widget": "text",
+        "data": "preview",
+        "field": "days",
+        "text": {
+          "key": "hr_leave.ask.days",
+          "default": "Working days"
+        }
+      },
+      {
+        "widget": "button",
+        "action": "submit",
+        "text": {
+          "key": "hr_leave.ask.submit",
+          "default": "Ask for leave"
+        }
+      }
+    ]
+  },
+  "actions": [
+    {
+      "kind": "invoke",
+      "id": "submit",
+      "source": "ask"
+    }
+  ],
+  "roles": [
+    "everyone"
+  ]
+}

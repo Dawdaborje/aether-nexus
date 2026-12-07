@@ -1,0 +1,21 @@
+[package]
+name = "aether_nexus_mobile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+nexus_ui_common = { path = "../../crates/nexus_ui_common" }
+nexus_platform = { path = "../../crates/nexus_platform" }
+slint = "1.19"
+
+[target.'cfg(target_os = "android")'.dependencies]
+nexus_platform_android = { path = "../../crates/nexus_platform_android" }
+slint = { version = "1.19", features = ["backend-android-activity-06"] }
+
+# Desktop run for development only: secrets live in memory, so nothing survives a restart.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+nexus_testkit = { path = "../../crates/nexus_testkit" }

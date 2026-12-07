@@ -1,0 +1,15 @@
+{
+  "etag": "W/\"cat-1\"",
+  "groups": [
+    {"id": "hr", "label": "Human Resources", "icon": "users", "pages": ["hrms.dashboard"]},
+    {"id": "sales", "label": "Sales", "icon": "briefcase", "pages": ["contracts.list", "contracts.detail"]}
+  ],
+  "pages": [
+    {"id": "hrms.dashboard", "title": {"key": "hrms.dashboard.title", "default": "Dashboard"}, "route": "/hr", "revision": "01J0A"},
+    {"id": "contracts.list", "title": {"key": "contracts.list.title", "default": "Contracts"}, "route": "/contracts", "revision": "01J0B"},
+    {"id": "contracts.detail", "title": {"key": "contracts.detail.title", "default": "Contract"}, "route": "/contracts/:id", "revision": "01J0B"}
+  ],
+  "unavailable": [
+    {"id": "accounting.reports", "reason": "client_version_unsupported"}
+  ]
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "model": "contract",
+    "operations": [
+      "list",
+      "create"
+    ]
+  }
+]

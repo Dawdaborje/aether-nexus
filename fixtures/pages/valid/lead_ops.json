@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "tokplug.lead_ops",
+  "plugin": "tokplug",
+  "revision": "e2e-1",
+  "title": {
+    "key": "tokplug.lead_ops.title",
+    "default": "My leads"
+  },
+  "route": "/leads/mine",
+  "roles": [
+    "tokplug.staff"
+  ],
+  "requires_widgets": [
+    "column",
+    "list",
+    "text"
+  ],
+  "data": [
+    {
+      "kind": "operation",
+      "id": "mine",
+      "operation": "my_leads"
+    },
+    {
+      "kind": "operation",
+      "id": "rename",
+      "operation": "rename_lead"
+    }
+  ],
+  "root": {
+    "widget": "column",
+    "children": [
+      {
+        "widget": "list",
+        "data": "mine",
+        "children": [
+          {
+            "widget": "text",
+            "field": "title"
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "kind": "invoke",
+      "id": "rename",
+      "source": "rename"
+    }
+  ]
+}

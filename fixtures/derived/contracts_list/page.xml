@@ -1,0 +1,6 @@
+<page route="/contracts" title="Contracts" roles="sales">
+  <view type="list" model="contract">
+    <column field="number"/><column field="customer"/><column field="status" label="State"/>
+    <column field="amount" sortable="true"/><column field="owner"/>
+  </view>
+</page>
