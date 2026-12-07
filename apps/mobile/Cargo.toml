@@ -15,7 +15,23 @@ slint = "1.19"
 [target.'cfg(target_os = "android")'.dependencies]
 nexus_platform_android = { path = "../../crates/nexus_platform_android" }
 slint = { version = "1.19", features = ["backend-android-activity-06"] }
+android-activity = { version = "0.6", features = ["native-activity"] }
 
 # Desktop run for development only: secrets live in memory, so nothing survives a restart.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 nexus_testkit = { path = "../../crates/nexus_testkit" }
+
+[package.metadata.android]
+package = "com.aether.myaether"
+apk_name = "MyAether"
+build_targets = ["aarch64-linux-android"]
+
+[package.metadata.android.sdk]
+min_sdk_version = 26
+target_sdk_version = 33
+
+[package.metadata.android.application]
+label = "MyAether"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
