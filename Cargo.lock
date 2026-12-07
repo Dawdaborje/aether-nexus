@@ -3223,6 +3223,7 @@ name = "nexus_engine"
 version = "0.1.0"
 dependencies = [
  "nexus_auth",
+ "nexus_cache",
  "nexus_client",
  "nexus_page_schema",
  "nexus_platform",

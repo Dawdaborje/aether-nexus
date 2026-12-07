@@ -297,3 +297,33 @@ async fn a_device_code_signs_in_once_the_person_approves_and_not_after_a_refusal
         "and the refused code is gone"
     );
 }
+
+#[tokio::test]
+async fn an_offline_page_serves_its_last_rows_when_the_server_is_gone_and_others_do_not() {
+    let w = world().await;
+    let mut e = engine(&w);
+    sign_in(&w, &mut e).await;
+    let (mut on, off) = (page_json("tokplug.on"), page_json("tokplug.off"));
+    on["offline"] = json!({ "policy": "read" });
+    let source = on["data"][0]["id"].as_str().unwrap().to_string();
+    w.server.with(|s| {
+        for (id, page) in [("tokplug.on", on), ("tokplug.off", off)] {
+            s.rows.insert((id.into(), source.clone()), vec![json!({ "id": "r:1" })]);
+            s.pages.insert(id.into(), page);
+        }
+    });
+    e.open_page("tokplug.on").await.unwrap();
+    e.open_page("tokplug.off").await.unwrap();
+    let (fresh, age) = e.rows_or_stale("tokplug.on", &source).await.unwrap();
+    assert_eq!((fresh.data.len(), age), (1, None));
+    e.rows_or_stale("tokplug.off", &source).await.unwrap();
+
+    let World { server, .. } = w;
+    drop(server); // the network is gone
+    let (stale, age) = e.rows_or_stale("tokplug.on", &source).await.unwrap();
+    assert_eq!((stale.data.len(), age), (1, Some(1_800_000_000)));
+    assert!(matches!(
+        e.rows_or_stale("tokplug.off", &source).await,
+        Err(EngineError::Client(nexus_client::Error::Network(_)))
+    ));
+}

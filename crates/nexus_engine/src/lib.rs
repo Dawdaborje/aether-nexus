@@ -14,10 +14,15 @@ use nexus_client::{
 use nexus_page_schema::{
     check, compat, Action, ClientCaps, DataSource, Page, RecordOp, Violation, Widget,
 };
+use nexus_cache::{Cache, Key, Scope, Snapshot};
+use nexus_page_schema::OfflinePolicy;
 use nexus_platform::{Clock, SecretStore};
 use nexus_protocol::{Catalog, ClientDescriptor};
 use serde_json::{Map, Value};
 use url::Url;
+
+/// shortcut: the cache is in memory and capped here (nexus_cache), so offline reads last until the app closes.
+const CACHE_BYTES: usize = 8 << 20;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum State {
@@ -116,6 +121,7 @@ pub struct Engine {
     connection: Option<Connection>,
     catalog_etag: Option<String>,
     pages: HashMap<String, (Page, Option<String>)>,
+    cache: Cache,
 }
 
 impl Engine {
@@ -139,6 +145,7 @@ impl Engine {
             connection: None,
             catalog_etag: None,
             pages: HashMap::new(),
+            cache: Cache::new(CACHE_BYTES),
         }
     }
 
@@ -376,6 +383,45 @@ impl Engine {
         self.watch(result)
     }
 
+    /// Like `rows`, for the first page of a source, and works offline for a page whose policy is `read`: a fresh answer is
+    /// kept, and when the server cannot be reached the last one is returned with the time it was fetched (`Some`). A denial
+    /// removes the page's snapshots, so a refused page is never served from the cache (architecture.md section 10).
+    pub async fn rows_or_stale(
+        &mut self,
+        page: &str,
+        source: &str,
+    ) -> Result<(Rows, Option<u64>), EngineError> {
+        let State::Active { server_id } = self.state.clone() else {
+            return Err(EngineError::State("sign in first"));
+        };
+        let (scope, now) = (Scope(server_id), self.clock.now());
+        let key = Key { page: page.into(), source: source.into(), params_hash: String::new() };
+        let cached = self.opened(page)?.offline.policy == OfflinePolicy::Read;
+        match self.rows(page, source, None).await {
+            Ok(rows) => {
+                if cached {
+                    let body = serde_json::to_vec(&serde_json::json!({ "data": rows.data, "next": rows.next }));
+                    let snap = Snapshot { body: body.unwrap_or_default(), etag: None, fetched_at: now };
+                    self.cache.put(&scope, key, snap, None, now);
+                }
+                Ok((rows, None))
+            }
+            Err(EngineError::Client(Error::Network(m))) if cached => {
+                let snap = self.cache.get(&scope, &key, now);
+                match snap.and_then(|s| Some((serde_json::from_slice(&s.body).ok()?, s.fetched_at))) {
+                    Some((rows, at)) => Ok((rows, Some(at))),
+                    None => Err(EngineError::Client(Error::Network(m))),
+                }
+            }
+            Err(e) => {
+                if matches!(&e, EngineError::Client(Error::Api(a)) if a.status == 403 || a.status == 404) {
+                    self.cache.forget_page(&scope, page);
+                }
+                Err(e)
+            }
+        }
+    }
+
     /// Run a record-write action the opened page declares. The idempotency key is made here, so a retry inside the call
     /// repeats one write, never two. `id` is the record for an update or delete.
     pub async fn invoke(
@@ -410,6 +456,9 @@ impl Engine {
 
     /// Sign out: local credentials are gone whatever the server says. The server stays known (`Discovered`).
     pub async fn sign_out(&mut self) -> Result<(), EngineError> {
+        if let State::Active { server_id } | State::Locked { server_id } = &self.state {
+            self.cache.delete_scope(&Scope(server_id.clone())); // before anything can fail: local data goes regardless
+        }
         if let (Some(connection), State::Active { server_id } | State::Locked { server_id }) =
             (self.connection.take(), self.state.clone())
         {

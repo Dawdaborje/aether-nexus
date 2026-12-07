@@ -10,6 +10,7 @@ nexus_page_schema = { path = "../nexus_page_schema" }
 nexus_client = { path = "../nexus_client" }
 nexus_auth = { path = "../nexus_auth" }
 nexus_platform = { path = "../nexus_platform" }
+nexus_cache = { path = "../nexus_cache" }
 serde_json.workspace = true
 url.workspace = true
 rand.workspace = true
