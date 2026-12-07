@@ -6,6 +6,8 @@
 
 slint::include_modules!();
 
+mod logging;
+
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -123,6 +125,7 @@ async fn show_catalog(engine: &Shared, win: &Weak<MainWindow>) {
 async fn fail(engine: &Shared, win: &Weak<MainWindow>, e: EngineError) {
     let locked = matches!(engine.lock().await.state(), State::Locked { .. });
     let text = message(&e);
+    log::warn!("shown to the person: {text}");
     set(win, move |w| {
         w.set_busy(false);
         w.set_status(text.into());
@@ -181,6 +184,8 @@ pub fn run(
     store: Arc<dyn SecretStore>,
     data_dir: PathBuf,
 ) -> Result<(), slint::PlatformError> {
+    logging::init();
+    log::info!("starting {target} v{}", env!("CARGO_PKG_VERSION"));
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()

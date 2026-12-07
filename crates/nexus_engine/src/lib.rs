@@ -162,6 +162,7 @@ impl Engine {
         self.state = State::Discovered {
             server_id: server_id.clone(),
         };
+        log::info!("reached server {server_id}");
         Ok(server_id)
     }
 
@@ -213,6 +214,7 @@ impl Engine {
         .await?;
         (self.connection, self.pending, self.state) =
             (Some(connection), None, State::Active { server_id });
+        log::info!("signed in (browser)");
         Ok(())
     }
 
@@ -267,6 +269,7 @@ impl Engine {
             Ok(DevicePoll::Done(connection)) => {
                 (self.connection, self.device_pending, self.state) =
                     (Some(*connection), None, State::Active { server_id });
+                log::info!("signed in (device code)");
                 Ok(DeviceStatus::Done)
             }
             Err(error) => {
@@ -306,6 +309,7 @@ impl Engine {
     /// Every call that reaches the server comes through here: a refusal of our credentials locks the app.
     fn watch<T>(&mut self, result: Result<T, Error>) -> Result<T, EngineError> {
         if let (Err(Error::SignedOut), State::Active { server_id }) = (&result, &self.state) {
+            log::warn!("credentials refused: the app is locked");
             self.state = State::Locked {
                 server_id: server_id.clone(),
             };
@@ -334,7 +338,10 @@ impl Engine {
         // A 304 (`None`) leaves the copy held, which is current.
         if let Some((bytes, etag)) = self.watch(result)? {
             {
-                let page = check(&bytes).map_err(EngineError::BadPage)?;
+                let page = check(&bytes).map_err(|v| {
+                    log::warn!("page {id} is not valid: {}", v.iter().map(|x| x.code).collect::<Vec<_>>().join(", "));
+                    EngineError::BadPage(v)
+                })?;
                 if page.id != id {
                     return Err(EngineError::BadPage(vec![Violation {
                         code: "wrong_page",
@@ -348,6 +355,7 @@ impl Engine {
         let page = self.pages[id].0.clone();
         let c = compat(&page, &self.caps);
         if !c.can_open() {
+            log::info!("page {id} needs widgets this build lacks: {:?}", c.missing_widgets);
             return Err(EngineError::NeedsUpdate(c.missing_widgets));
         }
         Ok(Opened {
@@ -409,12 +417,19 @@ impl Engine {
             Err(EngineError::Client(Error::Network(m))) if cached => {
                 let snap = self.cache.get(&scope, &key, now);
                 match snap.and_then(|s| Some((serde_json::from_slice(&s.body).ok()?, s.fetched_at))) {
-                    Some((rows, at)) => Ok((rows, Some(at))),
-                    None => Err(EngineError::Client(Error::Network(m))),
+                    Some((rows, at)) => {
+                        log::info!("offline: serving cached rows of {page}/{source} from {at}");
+                        Ok((rows, Some(at)))
+                    }
+                    None => {
+                        log::info!("offline and nothing cached for {page}/{source}");
+                        Err(EngineError::Client(Error::Network(m)))
+                    }
                 }
             }
             Err(e) => {
                 if matches!(&e, EngineError::Client(Error::Api(a)) if a.status == 403 || a.status == 404) {
+                    log::info!("access to {page} refused: its cached rows are removed");
                     self.cache.forget_page(&scope, page);
                 }
                 Err(e)
@@ -458,6 +473,7 @@ impl Engine {
     pub async fn sign_out(&mut self) -> Result<(), EngineError> {
         if let State::Active { server_id } | State::Locked { server_id } = &self.state {
             self.cache.delete_scope(&Scope(server_id.clone())); // before anything can fail: local data goes regardless
+            log::info!("signing out: local data removed");
         }
         if let (Some(connection), State::Active { server_id } | State::Locked { server_id }) =
             (self.connection.take(), self.state.clone())

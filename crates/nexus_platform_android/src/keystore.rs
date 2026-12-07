@@ -17,6 +17,7 @@ pub struct Keystore {
 }
 
 fn err(e: impl std::fmt::Display) -> PlatformError {
+    log::error!("keystore: {e}");
     PlatformError(format!("keystore: {e}"))
 }
 

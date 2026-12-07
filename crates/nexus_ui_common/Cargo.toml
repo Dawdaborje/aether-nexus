@@ -6,6 +6,7 @@ license.workspace = true
 build = "build.rs"
 
 [dependencies]
+log.workspace = true
 nexus_protocol = { path = "../nexus_protocol" }
 nexus_page_schema = { path = "../nexus_page_schema" }
 nexus_client = { path = "../nexus_client" }

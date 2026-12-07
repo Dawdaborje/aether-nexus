@@ -3190,6 +3190,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
+ "log",
  "nexus_platform",
  "rand 0.8.8",
  "serde_json",
@@ -3200,12 +3201,16 @@ dependencies = [
 [[package]]
 name = "nexus_cache"
 version = "0.1.0"
+dependencies = [
+ "log",
+]
 
 [[package]]
 name = "nexus_client"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "log",
  "nexus_auth",
  "nexus_platform",
  "nexus_protocol",
@@ -3223,6 +3228,7 @@ dependencies = [
 name = "nexus_engine"
 version = "0.1.0"
 dependencies = [
+ "log",
  "nexus_auth",
  "nexus_cache",
  "nexus_client",
@@ -3254,6 +3260,7 @@ name = "nexus_platform_android"
 version = "0.1.0"
 dependencies = [
  "jni 0.21.1",
+ "log",
  "ndk-context",
  "nexus_platform",
 ]
@@ -3285,6 +3292,7 @@ dependencies = [
 name = "nexus_ui_common"
 version = "0.1.0"
 dependencies = [
+ "log",
  "nexus_client",
  "nexus_engine",
  "nexus_page_schema",

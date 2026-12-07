@@ -9,4 +9,5 @@ nexus_platform = { path = "../nexus_platform" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
+log.workspace = true
 ndk-context = "0.1"

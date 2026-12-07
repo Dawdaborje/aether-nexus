@@ -10,6 +10,7 @@ version = "0.1.0"
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+log = "0.4"
 semver = { version = "1", features = ["serde"] }
 tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }
 # Platform trust store (NXS-SEC-01): no bundled roots, no option to skip validation.

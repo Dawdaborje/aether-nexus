@@ -156,6 +156,13 @@ impl Http {
         let mut attempt = 0;
         loop {
             let outcome = self.once(&method, &url, bearer, body, headers).await;
+            // Path only: no query, headers or body, so no token or cursor can reach a log.
+            let path = segments.join("/");
+            match &outcome {
+                Ok(r) => log::debug!("{method} /{path} -> {} (attempt {})", r.status, attempt + 1),
+                Err(Error::Api(e)) => log::debug!("{method} /{path} -> {} {:?} request_id={} (attempt {})", e.status, e.code, e.request_id, attempt + 1),
+                Err(e) => log::debug!("{method} /{path} failed: {e} (attempt {})", attempt + 1),
+            }
             let wait = match &outcome {
                 Err(Error::Network(_)) => Some(None),
                 Err(Error::Api(e)) if matches!(e.status, 429 | 502 | 503 | 504) => Some(e.retry_after),
@@ -165,6 +172,7 @@ impl Http {
             let backoff = self.backoff_ms.saturating_mul(1 << attempt);
             let jitter = if backoff > 0 { rand::random::<u64>() % (backoff / 2 + 1) } else { 0 };
             let ms = asked.map_or(backoff + jitter, |s| s.saturating_mul(1000)).min(MAX_WAIT_MS);
+            log::warn!("{method} /{path} will be retried in {ms} ms (attempt {} of {MAX_ATTEMPTS})", attempt + 1);
             tokio::time::sleep(Duration::from_millis(ms)).await;
             attempt += 1;
         }

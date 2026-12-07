@@ -164,6 +164,7 @@ impl Connection {
             return Ok(current.token.clone());
         }
         let refresh = self.vault.refresh_token()?.ok_or(Error::SignedOut)?;
+        log::info!("refreshing the access token");
         let body = json!({
             "grant_type": "refresh_token", "refresh_token": refresh,
             "proof": { "timestamp": now, "signature": self.device.sign_refresh(&refresh, now) },
@@ -172,6 +173,7 @@ impl Connection {
         let issued: Issued = match self.http.send(Method::POST, &["auth", "token"], &[], None, Some(&body), &[], false).await {
             Ok(reply) => reply.json()?,
             Err(Error::Api(ApiError { status: 401, .. })) => {
+                log::warn!("the server refused the refresh: signed out");
                 self.vault.forget_refresh_token()?;
                 *access = None;
                 return Err(Error::SignedOut);

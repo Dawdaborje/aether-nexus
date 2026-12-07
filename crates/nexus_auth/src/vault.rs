@@ -14,6 +14,7 @@ pub struct Vault {
 }
 
 fn storage(error: nexus_platform::PlatformError) -> AuthError {
+    log::error!("secret store failed: {}", error.0);
     AuthError::Storage(error.0)
 }
 

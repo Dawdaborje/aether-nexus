@@ -103,6 +103,7 @@ impl Cache {
                 .flat_map(|(sc, s)| s.entries.iter().map(move |(k, e)| (e.used, sc.clone(), k.clone())))
                 .min_by_key(|(used, ..)| *used);
             let Some((_, sc, k)) = oldest else { break };
+            log::debug!("cache full: evicting {}/{}", k.page, k.source);
             self.scopes.get_mut(&sc).and_then(|s| s.entries.remove(&k));
         }
     }
@@ -128,6 +129,7 @@ impl Cache {
     /// Sign-out or server removal: everything of the scope is wiped and forgotten.
     pub fn delete_scope(&mut self, scope: &Scope) {
         if let Some(s) = self.scopes.remove(scope) {
+            log::debug!("cache scope deleted ({} snapshots)", s.entries.len());
             wipe(s.entries);
         }
     }
