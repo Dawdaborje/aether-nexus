@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img">
+  <title>MyAether</title>
+  <rect width="128" height="128" rx="30" fill="#fde2e4"/>
+  <!-- phone: marks this as the client app -->
+  <rect x="27" y="9" width="74" height="110" rx="16" fill="#1b2a4a"/>
+  <rect x="32" y="14" width="64" height="100" rx="11" fill="#fff"/>
+  <rect x="52" y="19" width="24" height="6" rx="3" fill="#1b2a4a"/>
+  <rect x="50" y="105" width="28" height="3.5" rx="1.75" fill="#1b2a4a"/>
+  <!-- the Aether bird, same shapes as aether/web/static/logo.svg -->
+  <g transform="translate(18.56 17.6) scale(.71)">
+    <path d="M58 40 Q54 22 66 26 Q62 32 68 40 Z" fill="#2b8cf0"/>
+    <circle cx="64" cy="72" r="38" fill="#4aa8ff"/>
+    <ellipse cx="64" cy="88" rx="24" ry="19" fill="#fff"/>
+    <ellipse cx="30" cy="80" rx="9" ry="14" transform="rotate(18 30 80)" fill="#2b8cf0"/>
+    <ellipse cx="98" cy="80" rx="9" ry="14" transform="rotate(-18 98 80)" fill="#2b8cf0"/>
+    <circle cx="51" cy="66" r="6" fill="#1b2a4a"/>
+    <circle cx="77" cy="66" r="6" fill="#1b2a4a"/>
+    <circle cx="53" cy="64" r="2.2" fill="#fff"/>
+    <circle cx="79" cy="64" r="2.2" fill="#fff"/>
+    <path d="M58 74 L70 74 L64 83 Z" fill="#ff9f1c"/>
+    <ellipse cx="42" cy="78" rx="6" ry="4" fill="#ff9fb3" opacity=".7"/>
+    <ellipse cx="86" cy="78" rx="6" ry="4" fill="#ff9fb3" opacity=".7"/>
+    <path d="M54 110 L54 117 M50 117 H58 M74 110 L74 117 M70 117 H78" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>
