@@ -1,5 +1,5 @@
 // The screens both apps share (architecture.md section 3). Draws and forwards taps; holds no business state.
-import { ListView } from "std-widgets.slint";
+import { ListView, AboutSlint } from "std-widgets.slint";
 
 export global Theme {
     out property <color> bg: #f6f7f9;
@@ -87,6 +87,7 @@ export component MainWindow inherits Window {
                 accessible-placeholder-text: "https://aether.example.com";
             }
             Btn { label: root.busy ? "Connecting…" : "Connect"; clicked => { if (!root.busy) { root.add-server(addr.text); } } }
+            AboutSlint { } // credit required by Slint's royalty-free licence
         }
 
         if root.screen == "code": VerticalLayout {
@@ -123,6 +124,7 @@ export component MainWindow inherits Window {
                 }
             }
             Btn { label: "Sign out"; clicked => { root.sign-out(); } }
+            AboutSlint { }
         }
 
         if root.screen == "page": VerticalLayout {
