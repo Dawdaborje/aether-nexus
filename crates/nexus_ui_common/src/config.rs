@@ -24,6 +24,15 @@ pub struct Config {
     pub server: Server,
     #[serde(default)]
     pub log: Log,
+    /// Read by build.rs at build time; here only so the file is not rejected.
+    #[serde(default)]
+    pub ui: Ui,
+}
+
+#[derive(Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Ui {
+    pub setup_screen: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize, PartialEq, Eq)]

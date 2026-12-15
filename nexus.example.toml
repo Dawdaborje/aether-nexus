@@ -6,3 +6,6 @@ address = "https://aether.example.com"   # connect here at start, no typing
 
 [log]
 level = "debug"                          # trace | debug | info | warn | error (NEXUS_LOG overrides)
+
+[ui]
+setup_screen = "setup_screen"            # folder with setup.xml (style + wording); read at BUILD time, relative to this file

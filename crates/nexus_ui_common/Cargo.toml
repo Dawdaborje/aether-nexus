@@ -22,6 +22,8 @@ toml = { version = "1", default-features = false, features = ["parse", "serde"] 
 
 [build-dependencies]
 slint-build = "1.19"
+roxmltree = "0.21"
+toml = { version = "1", default-features = false, features = ["parse", "serde"] }
 
 [dev-dependencies]
 nexus_testkit = { path = "../nexus_testkit" }

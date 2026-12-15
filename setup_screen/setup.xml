@@ -1,0 +1,11 @@
+<!-- The setup screens' style and wording, compiled into the app by crates/nexus_ui_common/build.rs: edit and rebuild,
+     no Rust to touch. Point [ui] setup_screen in nexus.toml at another folder to use a different one.
+     Colours are #rrggbb (or #rrggbbaa); sizes are whole pixels; logo src is relative to this file. -->
+<setup>
+  <!-- backdrop: the window behind the card; surface: the card; accent: buttons and links -->
+  <theme bg="#f6f7f9" backdrop="#eceef5" surface="#ffffff" text="#14181f" muted="#5b6573" accent="#5b3df5" error="#b3261e" pad="16" button-radius="24"/>
+  <card width="640" radius="16" pad="32" border="#e3e6ee" shadow="#1b1f3a22"/>
+  <logo src="../assets/logo.svg" size="56"/>
+  <connect title="Let's get started!" subtitle="Enter the address of your Aether server." tab-default="Default server" tab-custom="Custom server" button="Connect" busy="Connecting…"/>
+  <code title="Sign in" open="On any browser open:" enter="and enter the code" waiting="Waiting for approval…" copy="Copy"/>
+</setup>

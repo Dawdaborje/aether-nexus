@@ -3300,6 +3300,7 @@ dependencies = [
  "nexus_platform",
  "nexus_protocol",
  "nexus_testkit",
+ "roxmltree",
  "semver",
  "serde",
  "serde_json",

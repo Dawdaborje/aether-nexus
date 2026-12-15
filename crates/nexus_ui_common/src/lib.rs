@@ -235,6 +235,7 @@ pub fn run(
         win.set_status(e.into());
     }
     let (wanted, pin) = (config.server.address.clone(), config.server.server_id.clone());
+    win.set_default_address(wanted.clone().unwrap_or_default().into());
 
     // The config file names a server: use it. A sign-in kept for that same server (and id, if pinned) is resumed.
     let saved = std::fs::read(saved_path(&data_dir))
@@ -322,6 +323,7 @@ pub fn run(
         });
     }
 
+    win.window().set_maximized(true); // desktop fills the screen; a no-op where the OS owns the window size
     win.run()
 }
 
