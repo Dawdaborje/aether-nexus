@@ -1,0 +1,138 @@
+// What a new person does first: join with an invitation or start something of their own. The server says what there is. Also reached later from the menu.
+import { Theme } from "theme.slint";
+import { Ui } from "state.slint";
+import { Btn, Icon, Press, Field, Heading, Note } from "controls.slint";
+import { Step, Card } from "setup.slint";
+
+component Way inherits Press {
+    in property <image> icon;
+    help: root.words;
+    in property <string> words;
+    border-width: 1px;
+    border-color: Theme.line;
+    border-radius: Theme.box;
+    background: self.down ? Theme.soft : Theme.bg;
+    HorizontalLayout {
+        padding: 16px;
+        spacing: 14px;
+        if root.icon.width > 0: VerticalLayout { alignment: center; Icon { source: root.icon; size: 24px; colour: Theme.link; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 3px;
+            Text { text: root.label; color: Theme.text; font-size: 16px; font-weight: 600; wrap: word-wrap; }
+            if root.words != "": Text { text: root.words; color: Theme.muted; font-size: 14px; wrap: word-wrap; }
+        }
+        VerticalLayout { alignment: center; Icon { source: @image-url("icons/chevron-right.svg"); size: 18px; colour: Theme.muted; } }
+    }
+}
+
+export component Why inherits Step {
+    can-go-back: Ui.has-organization;
+    title: Ui.has-organization ? "What would you like to add?" : "What would you like to do first?";
+    words: Ui.has-organization ? "" : Ui.ways.length > 0 ? "You can add the others later from the menu." : "You are in no organization yet. Ask the person who runs this server to add you, then look again.";
+    VerticalLayout {
+        spacing: 10px;
+        for way in Ui.ways: Way { label: way.label; words: way.words; icon: way.icon; enabled: !Ui.busy; clicked => { Ui.choose(way.id); } }
+        if !Ui.has-organization && Ui.ways.length == 0: Btn { label: Ui.busy ? "Looking…" : "Look again"; enabled: !Ui.busy; clicked => { Ui.retry(); } }
+        if !Ui.has-organization: Btn { kind: "link"; label: "Profiles"; clicked => { Ui.sheet = true; } }
+        if !Ui.has-organization && Ui.can-delete: Btn { kind: "link"; label: "Delete my account"; clicked => { Ui.delete-account(); } }
+        if Ui.has-organization: Btn { kind: "link"; label: "Not now"; clicked => { Ui.back(); } }
+    }
+}
+
+export component Join inherits Step {
+    centred: false;
+    title: "Join with an invitation";
+    words: "The invitation decides if you join as staff or as a client.";
+    for i in Ui.invitations: Card {
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            VerticalLayout {
+                spacing: 3px;
+                Heading { text: i.name; }
+                Note { text: i.words; }
+            }
+            Btn { label: "Accept"; enabled: !Ui.busy; clicked => { Ui.accept-invitation(i.id); } }
+        }
+    }
+    VerticalLayout {
+        spacing: 10px;
+        Heading { text: "Have a code?"; }
+        Field { text <=> Ui.code; label: "Invitation code"; placeholder: "Invitation code"; accepted => { if (!Ui.busy) { Ui.use-code(Ui.code); } } }
+        Btn { kind: Ui.invitations.length > 0 ? "plain" : "primary"; label: Ui.busy ? "Joining…" : "Use this code"; enabled: !Ui.busy; clicked => { Ui.use-code(Ui.code); } }
+    }
+}
+
+// One of a list, on or off.
+component Pick inherits Press {
+    in property <string> words <=> root.help;
+    in property <image> icon;
+    min-height: 48px;
+    border-radius: 10px;
+    border-width: root.on ? 2px : 1px;
+    border-color: root.on ? Theme.link : Theme.line;
+    background: root.on ? Theme.tint : root.down ? Theme.soft : Theme.bg;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    HorizontalLayout {
+        padding-left: 16px; padding-right: 14px; padding-top: 10px; padding-bottom: 10px;
+        spacing: 12px;
+        if root.icon.width > 0: VerticalLayout { alignment: center; Icon { source: root.icon; size: 20px; colour: root.on ? Theme.link : Theme.muted; } }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text { text: root.label; color: root.on ? Theme.link : Theme.text; font-size: 15px; font-weight: 500; wrap: word-wrap; }
+            if root.words != "": Text { text: root.words; color: Theme.muted; font-size: 13px; wrap: word-wrap; }
+        }
+        if root.on: VerticalLayout { alignment: center; Icon { source: @image-url("icons/check.svg"); size: 18px; colour: Theme.link; } }
+    }
+}
+
+// One step of starting something: whatever the server asks. shortcut: a long text is typed on one line, give it a box of
+// its own when a plugin asks for one.
+export component Questions inherits Step {
+    centred: false;
+    title: Ui.step-title;
+    words: Ui.step-words;
+    for ask in Ui.asks: VerticalLayout {
+        spacing: 8px;
+        if ask.kind != "switch": Text { text: ask.label; color: Theme.text; font-size: 14px; font-weight: 500; wrap: word-wrap; }
+        if ask.help != "": Note { text: ask.help; }
+        if ask.kind == "switch": Pick { accessible-role: switch; label: ask.label; on: ask.on; enabled: !Ui.busy; clicked => { Ui.press-option(ask.id, ""); } }
+        if ask.kind == "text" || ask.kind == "long_text" || ask.kind == "number": entry := Field {
+            text: ask.value;
+            label: ask.label;
+            edited => { Ui.write(ask.id, self.text); }
+            accepted => { if (Ui.step-ready && !Ui.busy) { Ui.step-next(); } }
+        }
+        if ask.searched: Field {
+            icon: @image-url("icons/search.svg");
+            label: "Search " + ask.label;
+            placeholder: "Search";
+            edited => { Ui.search-options(ask.id, self.text); }
+        }
+        // Twice, because a role cannot depend on anything.
+        for option in ask.kind == "choice" ? ask.options : []: Pick {
+            accessible-role: radio-button;
+            label: option.label;
+            words: option.words;
+            icon: option.icon;
+            on: option.on;
+            enabled: !Ui.busy;
+            clicked => { Ui.press-option(ask.id, option.id); }
+        }
+        for option in ask.kind == "choices" ? ask.options : []: Pick {
+            accessible-role: checkbox;
+            label: option.label;
+            words: option.words;
+            icon: option.icon;
+            on: option.on;
+            enabled: !Ui.busy;
+            clicked => { Ui.press-option(ask.id, option.id); }
+        }
+    }
+    Btn { label: Ui.busy ? "Working…" : Ui.step-button; enabled: !Ui.busy && Ui.step-ready; clicked => { Ui.step-next(); } }
+    if Ui.busy && Ui.step-last: Note { text: "This can take a minute."; }
+}

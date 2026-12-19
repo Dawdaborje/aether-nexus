@@ -47,6 +47,11 @@ pub struct Pkce {
     pub state: String,
 }
 
+/// A new profile's id, made by the app. It names the profile's place in the secret store.
+pub fn new_profile_id() -> String {
+    random_b64(12)
+}
+
 fn random_b64(bytes: usize) -> String {
     let mut buf = vec![0u8; bytes];
     rand::rngs::OsRng.fill_bytes(&mut buf);

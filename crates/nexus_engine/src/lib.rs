@@ -1,4 +1,4 @@
-//! What the apps drive: one server, one sign-in, the catalog, pages, their data and their record-write actions.
+//! What the apps drive: one profile (an account on a server), its sign-in, the catalog, pages, their data and their record-write actions.
 //! No UI and no Slint. The state is explicit (architecture.md section 4): `NoServer`, `Discovered`, `Active`, `Locked`.
 //!
 //! shortcut: nothing is cached on disk (the cache is delivery step 6) and the server's address and id are held by the
@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use nexus_auth::{code_from_callback, DeviceKey, Pkce};
+use nexus_auth::{code_from_callback, DeviceKey, Pkce, Vault};
 use nexus_client::{
     device_start, discover, Connection, DeviceGrant, DeviceInfo, DevicePoll, Error, Http, Rows,
 };
@@ -17,7 +17,7 @@ use nexus_page_schema::{
 use nexus_cache::{Cache, Key, Scope, Snapshot};
 use nexus_page_schema::OfflinePolicy;
 use nexus_platform::{Clock, SecretStore};
-use nexus_protocol::{Catalog, ClientDescriptor};
+use nexus_protocol::{Catalog, ClientDescriptor, Entered, SignUp, Start, StartFlow};
 use serde_json::{Map, Value};
 use url::Url;
 
@@ -74,6 +74,13 @@ impl std::fmt::Display for EngineError {
     }
 }
 
+impl EngineError {
+    /// Signed in, but in no organization yet: only `start` and what follows from it work.
+    pub fn no_organization(&self) -> bool {
+        matches!(self, Self::Client(Error::Api(e)) if e.reason.as_deref() == Some("no_organization"))
+    }
+}
+
 impl std::error::Error for EngineError {}
 
 /// A sign-in under way: open `url` in the system browser, then give the address it returns to to `complete_sign_in`.
@@ -101,6 +108,12 @@ pub enum DeviceStatus {
     Done,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Joining {
+    Code(String),
+    Listed(String),
+}
+
 /// A page ready to render. Device actions this build lacks are listed: show them disabled.
 #[derive(Debug, Clone)]
 pub struct Opened {
@@ -113,6 +126,8 @@ pub struct Engine {
     caps: ClientCaps,
     info: DeviceInfo,
     store: Arc<dyn SecretStore>,
+    /// Whose sign-in this engine keeps. Another profile needs another engine, so pages and cached rows never mix.
+    profile: String,
     clock: Arc<dyn Clock>,
     state: State,
     http: Option<Http>,
@@ -120,6 +135,7 @@ pub struct Engine {
     device_pending: Option<(DeviceGrant, DeviceKey)>,
     connection: Option<Connection>,
     catalog_etag: Option<String>,
+    sign_up: Option<SignUp>,
     pages: HashMap<String, (Page, Option<String>)>,
     cache: Cache,
 }
@@ -130,6 +146,7 @@ impl Engine {
         caps: ClientCaps,
         info: DeviceInfo,
         store: Arc<dyn SecretStore>,
+        profile: impl Into<String>,
         clock: Arc<dyn Clock>,
     ) -> Self {
         Self {
@@ -137,6 +154,7 @@ impl Engine {
             caps,
             info,
             store,
+            profile: profile.into(),
             clock,
             state: State::NoServer,
             http: None,
@@ -144,9 +162,14 @@ impl Engine {
             device_pending: None,
             connection: None,
             catalog_etag: None,
+            sign_up: None,
             pages: HashMap::new(),
             cache: Cache::new(CACHE_BYTES),
         }
+    }
+
+    fn vault(&self, server_id: &str) -> Result<Vault, EngineError> {
+        Ok(Vault::new(self.store.clone(), server_id, &self.profile).map_err(Error::from)?)
     }
 
     pub fn state(&self) -> &State {
@@ -156,14 +179,51 @@ impl Engine {
     /// Reach a server a person typed in. Nothing is stored; the app shows the server's id for the person to confirm.
     pub async fn add_server(&mut self, address: &str) -> Result<String, EngineError> {
         let http = Http::new(address, self.descriptor.clone())?;
-        let server_id = discover(&http).await?.server_id;
+        let found = discover(&http).await?;
+        let server_id = found.server_id;
+        self.sign_up = found.sign_up;
         (self.http, self.connection, self.pending, self.device_pending) =
             (Some(http), None, None, None);
+        // What was held came from the last connection: keeping the ETag would turn the next catalog into "unchanged".
+        (self.pages, self.catalog_etag) = (HashMap::new(), None);
         self.state = State::Discovered {
             server_id: server_id.clone(),
         };
         log::info!("reached server {server_id}");
         Ok(server_id)
+    }
+
+    /// What the server in use offers someone new; `None` when nobody can sign up there.
+    pub fn sign_up(&self) -> Option<&SignUp> {
+        self.sign_up.as_ref()
+    }
+
+    /// What the person can do first, or add later.
+    pub async fn start(&mut self) -> Result<Start, EngineError> {
+        let result = self.connection()?.start().await;
+        self.watch(result)
+    }
+
+    /// Use an invitation: its code, or the id of one that `start` listed.
+    pub async fn join(&mut self, by: Joining) -> Result<Entered, EngineError> {
+        let by = match by {
+            Joining::Code(code) => serde_json::json!({ "code": code }),
+            Joining::Listed(id) => serde_json::json!({ "invitation": id }),
+        };
+        let result = self.connection()?.join(&by).await;
+        self.watch(result)
+    }
+
+    /// What is asked on one way of starting.
+    pub async fn steps(&mut self, way: &str) -> Result<StartFlow, EngineError> {
+        let result = self.connection()?.steps(way).await;
+        self.watch(result)
+    }
+
+    /// Start an organization of one's own.
+    pub async fn start_way(&mut self, way: &str, answers: &serde_json::Map<String, serde_json::Value>) -> Result<Entered, EngineError> {
+        let result = self.connection()?.start_way(way, answers).await;
+        self.watch(result)
     }
 
     /// Start the sign-in. `redirect_uri` is where the browser returns (the loopback listener or `myaether://callback`).
@@ -204,7 +264,7 @@ impl Engine {
         let connection = Connection::sign_in(
             http,
             &server_id,
-            self.store.clone(),
+            self.vault(&server_id)?,
             self.clock.clone(),
             &code,
             &pkce.verifier,
@@ -256,7 +316,7 @@ impl Engine {
         let polled = Connection::poll_device(
             http,
             &server_id,
-            self.store.clone(),
+            self.vault(&server_id)?,
             self.clock.clone(),
             &grant.device_code,
             key,
@@ -289,7 +349,7 @@ impl Engine {
         let found = self.add_server(address).await?;
         nexus_auth::check_server(server_id, &found).map_err(Error::from)?;
         let http = self.http.clone().expect("set by add_server");
-        match Connection::resume(http, server_id, self.store.clone(), self.clock.clone())? {
+        match Connection::resume(http, server_id, self.vault(server_id)?, self.clock.clone())? {
             Some(connection) => {
                 (self.connection, self.state) =
                     (Some(connection), State::Active { server_id: found });
@@ -481,9 +541,7 @@ impl Engine {
             connection.sign_out().await?;
             self.state = State::Discovered { server_id };
         } else if let State::Locked { server_id } = self.state.clone() {
-            nexus_auth::Vault::new(self.store.clone(), &server_id)
-                .and_then(|v| v.clear())
-                .map_err(Error::from)?;
+            self.vault(&server_id)?.clear().map_err(Error::from)?;
             self.state = State::Discovered { server_id };
         }
         (self.pages, self.catalog_etag) = (HashMap::new(), None);

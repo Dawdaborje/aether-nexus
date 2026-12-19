@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use nexus_auth::{check_server, DeviceKey, Vault};
-use nexus_platform::{Clock, SecretStore};
-use nexus_protocol::Catalog;
+use nexus_platform::Clock;
+use nexus_protocol::{Catalog, Entered, Start, StartFlow};
 use reqwest::Method;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -93,7 +93,7 @@ impl Connection {
     pub async fn sign_in(
         http: Http,
         server_id: &str,
-        store: Arc<dyn SecretStore>,
+        vault: Vault,
         clock: Arc<dyn Clock>,
         code: &str,
         verifier: &str,
@@ -101,7 +101,7 @@ impl Connection {
         info: &DeviceInfo,
     ) -> Result<Self, Error> {
         let grant = json!({ "grant_type": "authorization_code", "code": code, "code_verifier": verifier, "redirect_uri": redirect_uri });
-        Self::exchange(http, server_id, store, clock, DeviceKey::generate(), grant, info).await
+        Self::exchange(http, server_id, vault, clock, DeviceKey::generate(), grant, info).await
     }
 
     /// One poll of a device-code sign-in (`device_start` began it). `key` is the device key made for this sign-in: the same one
@@ -109,7 +109,7 @@ impl Connection {
     pub async fn poll_device(
         http: Http,
         server_id: &str,
-        store: Arc<dyn SecretStore>,
+        vault: Vault,
         clock: Arc<dyn Clock>,
         device_code: &str,
         key: &DeviceKey,
@@ -117,7 +117,7 @@ impl Connection {
     ) -> Result<DevicePoll, Error> {
         let grant = json!({ "grant_type": "urn:ietf:params:oauth:grant-type:device_code", "device_code": device_code });
         let device = DeviceKey::from_bytes(&key.to_bytes());
-        match Self::exchange(http, server_id, store, clock, device, grant, info).await {
+        match Self::exchange(http, server_id, vault, clock, device, grant, info).await {
             Ok(connection) => Ok(DevicePoll::Done(Box::new(connection))),
             Err(Error::Api(ApiError { reason: Some(reason), .. })) if reason == "authorization_pending" => Ok(DevicePoll::Pending),
             Err(Error::Api(ApiError { reason: Some(reason), .. })) if reason == "slow_down" => Ok(DevicePoll::SlowDown),
@@ -125,8 +125,7 @@ impl Connection {
         }
     }
 
-    async fn exchange(http: Http, server_id: &str, store: Arc<dyn SecretStore>, clock: Arc<dyn Clock>, device: DeviceKey, grant: Value, info: &DeviceInfo) -> Result<Self, Error> {
-        let vault = Vault::new(store, server_id)?;
+    async fn exchange(http: Http, server_id: &str, vault: Vault, clock: Arc<dyn Clock>, device: DeviceKey, grant: Value, info: &DeviceInfo) -> Result<Self, Error> {
         let mut body = grant;
         body["device"] = json!({ "name": info.name, "platform": info.platform, "app_version": info.app_version, "public_key": device.public_key_b64() });
         let reply = http.send(Method::POST, &["auth", "token"], &[], None, Some(&body), &[], false).await?;
@@ -141,9 +140,8 @@ impl Connection {
         Ok(Self { http, server_id: server_id.to_string(), vault, clock, device, access: tokio::sync::Mutex::new(Some(access)) })
     }
 
-    /// The account of an earlier run: `None` when this server has no credentials here. The first call refreshes.
-    pub fn resume(http: Http, server_id: &str, store: Arc<dyn SecretStore>, clock: Arc<dyn Clock>) -> Result<Option<Self>, Error> {
-        let vault = Vault::new(store, server_id)?;
+    /// The account of an earlier run: `None` when this profile has no credentials here. The first call refreshes.
+    pub fn resume(http: Http, server_id: &str, vault: Vault, clock: Arc<dyn Clock>) -> Result<Option<Self>, Error> {
         let (Some(device), Some(_)) = (vault.device_key()?, vault.refresh_token()?) else { return Ok(None) };
         Ok(Some(Self { http, server_id: server_id.to_string(), vault, clock, device, access: tokio::sync::Mutex::new(None) }))
     }
@@ -242,6 +240,25 @@ impl Connection {
         Ok(ActionOutcome { status: reply.status, replayed: reply.replayed, body: reply.json()? })
     }
 
+    /// What this person can do first. Works before they are in an organization, when everything else is refused.
+    pub async fn start(&self) -> Result<Start, Error> {
+        self.call(Method::GET, &["start"], &[], None, &[], true).await?.json()
+    }
+
+    /// Join an organization. `by` is `{ "code": … }` or `{ "invitation": … }`. Never repeated by itself: a code works once.
+    pub async fn join(&self, by: &Value) -> Result<Entered, Error> {
+        self.call(Method::POST, &["start", "join"], &[], Some(by), &[], false).await?.json()
+    }
+
+    pub async fn steps(&self, way: &str) -> Result<StartFlow, Error> {
+        self.call(Method::GET, &["start", "ways", way], &[], None, &[], true).await?.json()
+    }
+
+    pub async fn start_way(&self, way: &str, answers: &serde_json::Map<String, serde_json::Value>) -> Result<Entered, Error> {
+        let body = json!({ "answers": answers });
+        self.call(Method::POST, &["start", "ways", way], &[], Some(&body), &[], false).await?.json()
+    }
+
     /// This person's devices, as the server lists them.
     pub async fn devices(&self) -> Result<Value, Error> {
         self.call(Method::GET, &["devices"], &[], None, &[], true).await?.json()
@@ -251,7 +268,7 @@ impl Connection {
         self.call(Method::DELETE, &["devices", id], &[], None, &[], false).await.map(|_| ())
     }
 
-    /// Sign out. Everything of this server is deleted here first, and the server is told afterwards on a best-effort basis:
+    /// Sign out. Everything of this profile is deleted here first, and the server is told afterwards on a best-effort basis:
     /// signing out works without a connection (NXS-SEC-32).
     ///
     /// shortcut: a server that could not be told is not told again; queue the revocation for retry with the cache (step 6).

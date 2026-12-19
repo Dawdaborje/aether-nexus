@@ -1,0 +1,328 @@
+// Every screen before sign-in. The welcome screen looks as setup.xml says; the others always look as the app does, so a
+// custom build cannot hide or restyle the server check and the sign-in code (NXS-SEC-74).
+import { Setup } from "setup-config.slint";
+import { Theme, Responsive } from "theme.slint";
+import { Ui } from "state.slint";
+import { Btn, IconBtn, Icon, Press, Field, Fact, Heading, Note } from "controls.slint";
+
+component MenuRow inherits Press {
+    in property <image> icon;
+    height: 46px;
+    border-radius: 9px;
+    background: root.down ? Setup.line : transparent;
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 12px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Icon { source: root.icon; size: 19px; colour: Setup.muted; } }
+        Text { text: root.label; color: Setup.text; font-size: 15px; font-weight: 500; vertical-alignment: center; horizontal-stretch: 1; }
+    }
+}
+
+component Picture inherits Rectangle {
+    property <bool> bottom: Setup.align == "bottom" && !Setup.picture-is-logo;
+    property <length> most: Setup.picture-is-logo ? 132px : Responsive.wide ? 468px : 297px;
+    property <length> size: min(root.most, root.width * 0.8);
+    background: Setup.panel;
+    clip: true;
+    Image {
+        source: Setup.picture;
+        image-fit: contain;
+        vertical-alignment: root.bottom ? ImageVerticalAlignment.bottom : ImageVerticalAlignment.center;
+        width: root.size;
+        height: min(root.size, root.height - (root.bottom ? 16px : 48px));
+        y: root.bottom ? parent.height - self.height : (parent.height - self.height) / 2;
+        accessible-role: none;
+    }
+}
+
+component WelcomeWords inherits VerticalLayout {
+    in property <bool> centred;
+    property <TextHorizontalAlignment> side: root.centred ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+    spacing: 24px;
+    alignment: center;
+    if Ui.own-server: HorizontalLayout {
+        alignment: root.centred ? LayoutAlignment.center : LayoutAlignment.start;
+        Rectangle {
+            height: 40px;
+            border-width: 1px;
+            border-color: Setup.line;
+            border-radius: 20px;
+            HorizontalLayout {
+                padding-left: 14px;
+                Text { text: "Server: " + Ui.server; color: Setup.muted; font-size: 13px; vertical-alignment: center; overflow: elide; max-width: 220px; accessible-role: text; }
+                Press {
+                    label: "Change";
+                    width: 72px;
+                    border-radius: 20px;
+                    clicked => { Ui.act("change_server"); }
+                    Text { text: "Change"; color: Setup.link; font-size: 13px; font-weight: 600; }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        Text { text: Setup.title; color: Setup.text; font-size: Responsive.wide ? 38px : 30px; font-weight: 600; letter-spacing: -0.5px; wrap: word-wrap; horizontal-alignment: root.side; accessible-role: text; }
+        Text { text: Setup.subtitle; color: Setup.muted; font-size: 16px; wrap: word-wrap; horizontal-alignment: root.side; accessible-role: text; }
+    }
+    if Ui.status != "": Text { text: Ui.status; color: Setup.text; font-size: 14px; font-weight: 600; wrap: word-wrap; horizontal-alignment: root.side; accessible-role: text; }
+    VerticalLayout {
+        spacing: 10px;
+        for offer in Ui.offers: Btn {
+            label: offer.label;
+            kind: offer.style;
+            fill: Setup.primary;
+            on-fill: Setup.on-primary;
+            page: Setup.background;
+            ink: Setup.text;
+            line: Setup.line;
+            link: Setup.link;
+            radius: Setup.radius;
+            clicked => { Ui.act(offer.action); }
+        }
+    }
+}
+
+export component Welcome inherits Rectangle {
+    property <bool> split: Responsive.wide && Setup.layout != "center";
+    property <bool> centred: Setup.layout == "center";
+    property <bool> menu;
+    background: Setup.background;
+
+    if root.split: HorizontalLayout {
+        Picture { width: root.width * 0.447; }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                WelcomeWords { width: min(root.width * 0.553 - 64px, 400px); }
+            }
+        }
+    }
+    if !root.split: Flickable {
+        content-width: self.width;
+        content-height: max(self.height, tall.preferred-height);
+        tall := VerticalLayout {
+            width: root.width;
+            alignment: root.centred ? LayoutAlignment.center : LayoutAlignment.stretch;
+            if !root.centred: Picture { min-height: Setup.layout == "split" ? 200px : 260px; vertical-stretch: 1; }
+            if root.centred: HorizontalLayout {
+                alignment: center;
+                Image { source: Setup.picture; width: Setup.picture-is-logo ? 96px : min(root.width - 48px, 264px); height: Setup.picture-is-logo ? 96px : 200px; image-fit: contain; accessible-role: none; }
+            }
+            HorizontalLayout {
+                alignment: center;
+                padding-top: 30px; padding-bottom: 22px;
+                WelcomeWords { width: min(root.width - 48px, 400px); centred: root.centred; }
+            }
+        }
+    }
+
+    // --- the menu at the top right
+    if root.menu: TouchArea { clicked => { root.menu = false; } }
+    Press {
+        x: parent.width - self.width - 14px;
+        y: 14px;
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+        background: Setup.background;
+        label: "More";
+        clicked => { root.menu = !root.menu; }
+        Icon { source: @image-url("icons/more.svg"); colour: Setup.text; }
+    }
+    if root.menu: Rectangle {
+        x: parent.width - self.width - 14px;
+        y: 64px;
+        width: 232px;
+        height: rows.preferred-height;
+        background: Setup.background;
+        border-width: 1px;
+        border-color: Setup.line;
+        border-radius: 14px;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 10px;
+        drop-shadow-color: #080c1638;
+        rows := VerticalLayout {
+            padding: 6px;
+            if !Ui.locked: MenuRow { label: "Change server"; icon: @image-url("icons/server.svg"); clicked => { root.menu = false; Ui.act("change_server"); } }
+            if Ui.profiles.length > 0: MenuRow { label: "Profiles"; icon: @image-url("icons/menu.svg"); clicked => { root.menu = false; Ui.sheet = true; } }
+            MenuRow { label: "About"; icon: @image-url("icons/about.svg"); clicked => { root.menu = false; Ui.about = true; } }
+        }
+    }
+}
+
+// The frame of the steps after the welcome screen.
+export component Step inherits Rectangle {
+    in property <string> title;
+    in property <string> words;
+    in property <bool> can-go-back: true;
+    in property <bool> centred: true;
+    background: Theme.bg;
+    Flickable {
+        content-width: self.width;
+        content-height: max(self.height, body.preferred-height);
+        body := VerticalLayout {
+            width: root.width;
+            padding-top: 8px; padding-bottom: 32px; padding-left: 12px; padding-right: 12px;
+            HorizontalLayout {
+                height: 48px;
+                alignment: start;
+                if root.can-go-back: IconBtn { label: "Back"; icon: @image-url("icons/back.svg"); clicked => { Ui.back(); } }
+            }
+            HorizontalLayout {
+                alignment: center;
+                vertical-stretch: 1;
+                VerticalLayout {
+                    width: min(root.width - 48px, 440px);
+                    alignment: root.centred ? LayoutAlignment.center : LayoutAlignment.start;
+                    padding-top: root.centred ? 0px : 16px;
+                    spacing: 28px;
+                    VerticalLayout {
+                        spacing: 8px;
+                        Heading { text: root.title; font-size: 27px; letter-spacing: -0.5px; }
+                        if root.words != "": Text { text: root.words; color: Theme.muted; font-size: 16px; wrap: word-wrap; accessible-role: text; }
+                    }
+                    if Ui.status != "": Text { text: Ui.status; color: Theme.error; font-size: 14px; wrap: word-wrap; accessible-role: text; }
+                    @children
+                }
+            }
+        }
+    }
+}
+
+export component Card inherits Rectangle {
+    border-width: 1px;
+    border-color: Theme.line;
+    border-radius: Theme.box;
+    VerticalLayout { @children }
+}
+
+component ServerForm inherits VerticalLayout {
+    in property <string> go;
+    in property <string> label;
+    spacing: 10px;
+    Text { text: root.label; color: Theme.text; font-size: 14px; font-weight: 500; }
+    Field { text <=> Ui.typed; label: root.label; placeholder: "aether.mybusiness.com"; accepted => { if (!Ui.busy) { Ui.use-server(Ui.typed); } } }
+    Btn { label: Ui.busy ? "Connecting…" : root.go; enabled: !Ui.busy; clicked => { Ui.use-server(Ui.typed); } }
+}
+
+export component Server inherits Step {
+    centred: false; // so a phone's keyboard does not move the field
+    title: Ui.adding ? "Connect to Aether" : "Server";
+    words: Ui.adding ? "Type the address of the server."
+        : Ui.default-server == "" ? "Type the address of your Aether server."
+        : "Most people never need to change this. Do it if your business runs its own Aether.";
+    if !Ui.adding && Ui.server != "": Card {
+        VerticalLayout {
+            padding: 16px;
+            spacing: 3px;
+            Text { text: Ui.own-server ? "Your own server" : "Default server"; color: Theme.muted; font-size: 13px; }
+            Text { text: Ui.server; color: Theme.text; font-size: 16px; font-weight: 600; wrap: word-wrap; accessible-role: text; }
+        }
+    }
+    ServerForm { label: Ui.adding ? "Server address" : "New address"; go: Ui.adding ? "Connect" : "Use this server"; }
+    if Ui.adding && Ui.default-server != "": Press {
+        label: "Use the default server, " + Ui.default-server;
+        border-width: 1px;
+        border-color: Theme.line;
+        border-radius: Theme.box;
+        background: self.down ? Theme.soft : Theme.bg;
+        clicked => { Ui.use-default-server(); }
+        HorizontalLayout {
+            padding: 12px; padding-left: 16px; padding-right: 16px;
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                Text { text: "Use the default server"; color: Theme.text; font-size: 15px; font-weight: 600; }
+                Text { text: Ui.default-server; color: Theme.muted; font-size: 14px; overflow: elide; }
+            }
+            VerticalLayout { alignment: center; Icon { source: @image-url("icons/chevron-right.svg"); size: 18px; colour: Theme.muted; } }
+        }
+    }
+    if !Ui.adding && Ui.own-server && Ui.default-server != "": Btn { kind: "link"; label: "Go back to the default"; clicked => { Ui.use-default-server(); } }
+}
+
+export component Check inherits Step {
+    title: "Is this your server?";
+    words: "Check the address before you sign in.";
+    Card {
+        Fact { name: "Address"; value: Ui.server; }
+        Fact { name: "Server ID"; value: Ui.check-id; }
+        Fact { name: "Connection"; value: Ui.encrypted ? "Encrypted" : "Not encrypted"; ink: Ui.encrypted ? Theme.text : Theme.error; last: true; }
+    }
+    VerticalLayout {
+        spacing: 10px;
+        Btn { label: "Yes, continue"; clicked => { Ui.accept-server(); } }
+        Btn { kind: "plain"; label: "Choose another server"; clicked => { Ui.back(); } }
+    }
+}
+
+export component SignIn inherits Step {
+    title: Ui.creating ? "Create your account" : "Sign in";
+    words: Ui.creating && !Ui.waiting ? "Your browser opens " + Ui.server + ". Create your account, approve this device, then come back here."
+        : Ui.waiting ? "Approve this device in the browser, then come back here. This screen moves on by itself."
+        : "Your browser opens " + Ui.server + ". Sign in, approve this device, then come back here.";
+    if Ui.waiting: Card { Fact { name: "Code in the browser"; value: Ui.user-code; last: true; } }
+    VerticalLayout {
+        spacing: 10px;
+        Btn { label: Ui.busy ? "Connecting…" : Ui.waiting ? "Open the browser again" : "Continue in browser"; enabled: !Ui.busy; clicked => { Ui.sign-in(true); } }
+        Btn { kind: "plain"; label: "Use a code on another device"; enabled: !Ui.busy; clicked => { Ui.sign-in(false); } }
+        if Ui.active-name != "": Btn { kind: "link"; label: "Profiles"; clicked => { Ui.sheet = true; } }
+    }
+    Note { text: "You type your password in the browser. " + Setup.app-name + " never sees it."; }
+}
+
+export component Code inherits Step {
+    title: "Enter this code";
+    words: "On any device, open " + Ui.code-url + " and type the code.";
+    Rectangle {
+        height: 102px;
+        background: Theme.tint;
+        border-radius: 16px;
+        TextInput { text: Ui.user-code; read-only: true; single-line: true; color: Theme.text; font-size: 38px; font-weight: 600; letter-spacing: 2px; horizontal-alignment: center; vertical-alignment: center; accessible-role: text; accessible-label: "Sign-in code " + Ui.user-code; }
+    }
+    VerticalLayout {
+        spacing: 10px;
+        Btn { label: Ui.checking ? "Checking…" : "I have approved it"; enabled: !Ui.checking; clicked => { Ui.status = ""; Ui.checking = true; } }
+        Btn { kind: "plain"; label: "Back"; clicked => { Ui.back(); } }
+    }
+    Note { text: "This screen also moves on by itself once the code is approved."; }
+}
+
+export component Named inherits Step {
+    title: "You are signed in";
+    words: "Give this profile a name, so you can tell it from the others.";
+    can-go-back: false;
+    VerticalLayout {
+        spacing: 8px;
+        Text { text: "Profile name"; color: Theme.text; font-size: 14px; font-weight: 500; }
+        Field { text <=> Ui.new-name; label: "Profile name"; accepted => { Ui.name-profile(Ui.new-name); } }
+    }
+    Btn { label: "Open " + (Ui.new-name == "" ? Ui.active-name : Ui.new-name); clicked => { Ui.name-profile(Ui.new-name); } }
+}
+
+// A saved profile on its way to its server, or the reason it did not get there.
+export component Opening inherits Step {
+    title: Ui.busy ? "Opening " + Ui.active-name : Ui.active-name + " did not open";
+    words: Ui.server;
+    can-go-back: false;
+    VerticalLayout {
+        spacing: 10px;
+        if !Ui.busy: Btn { label: "Try again"; clicked => { Ui.retry(); } }
+        Btn { kind: "plain"; label: "Profiles"; clicked => { Ui.sheet = true; } }
+    }
+}
+
+export component AboutCover inherits Rectangle {
+    background: Theme.bg;
+    VerticalLayout {
+        HorizontalLayout {
+            padding: 8px;
+            alignment: start;
+            IconBtn { label: "Back"; icon: @image-url("icons/back.svg"); clicked => { Ui.back(); } }
+        }
+        @children
+    }
+}

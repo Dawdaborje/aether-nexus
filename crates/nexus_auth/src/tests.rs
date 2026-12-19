@@ -70,7 +70,7 @@ fn a_server_with_another_id_is_not_the_server() {
 #[test]
 fn the_vault_keeps_one_servers_credentials_apart_and_clears_them_all() {
     let store = Arc::new(Memory::default());
-    let (a, b) = (Vault::new(store.clone(), "srv_a").unwrap(), Vault::new(store.clone(), "srv_b").unwrap());
+    let (a, b) = (Vault::new(store.clone(), "srv_a", "p1").unwrap(), Vault::new(store.clone(), "srv_b", "p1").unwrap());
     let key = DeviceKey::generate();
     a.save_device_key(&key).unwrap();
     a.save_device_id("dev1").unwrap();
@@ -83,6 +83,42 @@ fn the_vault_keeps_one_servers_credentials_apart_and_clears_them_all() {
     a.clear().unwrap();
     assert!(a.device_key().unwrap().is_none() && a.device_id().unwrap().is_none());
     for bad in ["", "a/b", "../x", "a b", &"x".repeat(129)] {
-        assert!(Vault::new(store.clone(), bad).is_err(), "{bad:?}");
+        assert!(Vault::new(store.clone(), bad, "p1").is_err(), "{bad:?}");
+        assert!(Vault::new(store.clone(), "srv_a", bad).is_err(), "{bad:?}");
     }
+    assert!(Vault::new(store, "srv_a", &new_profile_id()).is_ok());
+}
+
+#[test]
+fn two_accounts_on_one_server_are_apart() {
+    let store = Arc::new(Memory::default());
+    let (a, b) = (Vault::new(store.clone(), "srv", "p1").unwrap(), Vault::new(store, "srv", "p2").unwrap());
+    a.save_refresh_token("one").unwrap();
+    b.save_refresh_token("two").unwrap();
+    assert_eq!((a.refresh_token().unwrap().unwrap(), b.refresh_token().unwrap().unwrap()), ("one".into(), "two".into()));
+    a.clear().unwrap();
+    assert!(a.refresh_token().unwrap().is_none());
+    assert_eq!(b.refresh_token().unwrap().as_deref(), Some("two"), "signing out of one leaves the other");
+}
+
+#[test]
+fn a_sign_in_from_before_profiles_moves_once_and_never_replaces_a_newer_one() {
+    let store = Arc::new(Memory::default());
+    let seed = |token: &str| {
+        for (name, value) in [("device_key", &[7u8; 32][..]), ("device_id", b"dev1"), ("refresh", token.as_bytes())] {
+            store.set(&format!("nexus/srv/{name}"), value).unwrap();
+        }
+    };
+    let vault = Vault::new(store.clone(), "srv", "p1").unwrap();
+    seed("old");
+    vault.adopt_unprofiled("srv").unwrap();
+    assert_eq!(vault.refresh_token().unwrap().as_deref(), Some("old"));
+    assert!(vault.device_key().unwrap().is_some() && vault.device_id().unwrap().is_some());
+    assert!(store.get("nexus/srv/refresh").unwrap().is_none() && store.get("nexus/srv/device_key").unwrap().is_none());
+    // Interrupted before the old copy was deleted, and the profile's token has rotated since.
+    seed("old");
+    vault.save_refresh_token("rotated").unwrap();
+    vault.adopt_unprofiled("srv").unwrap();
+    assert_eq!(vault.refresh_token().unwrap().as_deref(), Some("rotated"));
+    assert!(store.get("nexus/srv/refresh").unwrap().is_none());
 }

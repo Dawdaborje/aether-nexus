@@ -1,11 +1,13 @@
 ---
 title: "Aether Nexus architecture"
-status: proposal
+status: partly built
 ---
 
 # Aether Nexus architecture
 
-**Status: proposal.** Nothing in this document is built, in Nexus or in Aether. It refines
+**Status: partly built.** Built: the crates (section 3), sign-in and devices, the catalog, compiled pages, page data and actions on the
+server, profiles, and list pages in the app. Not built: the other widgets, themes, offline storage on disk, device actions and
+notifications. The [roadmap](../roadmap.md) has the order; a "needed" mark below may already be built. This document refines
 [Desktop and mobile clients](desktop-mobile-clients.md) (the product scope and the Aether work list) and
 depends on [Security](security.md) (the threat model and the numbered requirements, `NXS-SEC-nn`, that this document
 refers to). Where the three disagree, `security.md` wins on security, and this document wins on structure.
@@ -67,7 +69,7 @@ section 12, built later). A tablet-specific layout.
 | D8 | One local **store actor** owns SQLite. All other code asks it. | One writer, no lock bugs, one place to enforce scoping. |
 | D9 | The page schema and fixtures live in Nexus (`nexus_page_schema`), and the server compiler is tested against the same fixture corpus. | Avoids making Nexus part of the server build and avoids drift. |
 | D10 | No telemetry in v1. Logs are local, redacted, size-bounded, user-exportable. | Least data collected; fewer disclosure paths. |
-| D11 | One binary for every deployment. A server is added by typing its address, scanning an enrollment QR code, choosing Aether Enterprise, or managed configuration (section 4.5). No per-organization builds. | Per-organization builds multiply signing and release work; the same result comes from managed configuration. |
+| D11 | One binary for every deployment. A server is added by typing its address, scanning an enrollment QR code, choosing Aether Enterprise, or managed configuration (section 4.5). A build may carry a default server (`[server]` in `nexus.toml`), which is only a suggestion: any other server can be added. We ship no per-organization builds ourselves; others may make their own ([First run](first-run-and-sign-up.md) section 6). | Per-organization builds multiply signing and release work; the same result comes from managed configuration. A default server lets a new person in without typing an address. |
 | D12 | The catalog groups pages by **workspace**, as the web launcher does. A group is presentation, never access (section 7.1). | People think in "HR" and "Accounting", not in plugins; the grouping already exists in `workspace.toml`. |
 | D13 | Device features (camera, code scanning, file picking, location) are a closed set of `device` actions that only fill a declared input (section 5.6). | Plugins get useful hardware without device access or client code. |
 | D14 | The server **derives** Nexus pages from simple web list and form pages; `nexus_pages/` overrides them or adds pages (section 5.1a). | Authors would otherwise write every screen twice, and most would not. |
@@ -197,6 +199,13 @@ the hint; it never blocks, skips or completes a login.
 
 One app can hold several servers and, per server, several accounts. Each `(server_id, account, organization)` is its own
 scope (section 9), and switching between them is the scope change of section 9.3.
+
+**Profiles (built).** A profile is one account on one server. The list is in `profiles.json` (id, name, address, `server_id`;
+no secret); each sign-in is in the secret store under `nexus/<server_id>/<profile id>/`. Switching starts another engine and
+drops the old one with its pages and cached rows. A request already sent is left to finish and its answer is dropped, not
+aborted: an aborted token refresh would lose the new token, and the server treats a later use of the old one as theft.
+Signing out takes the profile off the list. The server does not send an account name yet, so people tell two accounts on one
+server apart by renaming them.
 
 ## 5. Page model
 
@@ -560,6 +569,9 @@ idempotency key, and stop when the user leaves the page.
   offline age, whether offline caching is allowed at all, and a per-device revocation list.
 
 ## 13. Delivery order
+
+> **What happened:** the desktop and Android apps were built together, before gate B. Neither gate has a recorded answer yet. The current order is
+> in the [roadmap](../roadmap.md); the list below is the original plan.
 
 The server side comes first, because it is useful whatever happens to the clients: native login, devices, the catalog and
 page-scoped data serve any future client. The cheap experiments come before the expensive commitments, and two gates

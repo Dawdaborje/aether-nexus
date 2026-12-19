@@ -17,7 +17,11 @@ check:
     cargo check --workspace --offline
     cargo check -p nexus_platform_android --target aarch64-linux-android --offline
 
-# The mobile window on this desktop (secrets in memory; development only).
+# The desktop app (sign-ins in the system keychain).
+desktop:
+    cargo run -p aether_nexus_desktop
+
+# The phone app in a window on this desktop (secrets in memory; development only).
 run:
     cargo run -p aether_nexus_mobile
 

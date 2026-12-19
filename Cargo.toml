@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/nexus_protocol", "crates/nexus_page_schema", "crates/nexus_platform", "crates/nexus_auth", "crates/nexus_client", "crates/nexus_testkit", "crates/nexus_engine", "crates/nexus_cache", "crates/nexus_ui_common", "crates/nexus_platform_android", "apps/mobile"]
+members = ["crates/nexus_protocol", "crates/nexus_page_schema", "crates/nexus_platform", "crates/nexus_auth", "crates/nexus_client", "crates/nexus_testkit", "crates/nexus_engine", "crates/nexus_cache", "crates/nexus_ui_common", "crates/nexus_platform_android", "apps/mobile", "apps/desktop"]
 
 [workspace.package]
 edition = "2021"

@@ -1,0 +1,185 @@
+// The frame around everything after sign-in: a bar at the bottom on a phone, a sidebar on a wide window. It belongs to the
+// app; the server and its plugins fill the pages inside it (responsive-and-themes.md rule 6).
+import { ListView } from "std-widgets.slint";
+import { Theme, Responsive } from "theme.slint";
+import { Ui } from "state.slint";
+import { Icon, IconBtn, Press, Mark, Heading, Note } from "controls.slint";
+import { Home } from "home.slint";
+import { Menu, Find } from "menu.slint";
+import { About } from "about.slint";
+
+component BarItem inherits Press {
+    in property <image> icon;
+    in property <string> initials;
+    // all of one width, whatever their names
+    min-width: 0px;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+    border-radius: 12px;
+    accessible-role: tab;
+    accessible-checked: root.on;
+    property <color> ink: root.on ? Theme.link : Theme.muted;
+    VerticalLayout {
+        alignment: center;
+        spacing: 3px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 52px;
+                height: 30px;
+                border-radius: 15px;
+                background: root.on || root.down ? Theme.tint : transparent;
+                if root.initials == "": Icon { source: root.icon; colour: root.ink; }
+                if root.initials != "": Text { text: root.initials; color: root.ink; font-size: 15px; font-weight: 600; accessible-role: none; }
+            }
+        }
+        Text { text: root.label; color: root.ink; font-size: 12px; font-weight: root.on ? 600 : 500; horizontal-alignment: center; overflow: elide; }
+    }
+}
+
+component Bar inherits Rectangle {
+    height: 70px;
+    background: Theme.bg;
+    Rectangle { y: 0px; height: 1px; background: Theme.line; }
+    HorizontalLayout {
+        padding: 6px; padding-left: 8px; padding-right: 8px;
+        BarItem { label: "Home"; icon: @image-url("icons/home.svg"); on: Ui.tab == "home"; clicked => { Ui.tab = "home"; } }
+        for s in Ui.slots: BarItem { label: s.label; initials: s.initials; on: Ui.tab == "page" && Ui.page-id == s.id; clicked => { Ui.open-page(s.id); } }
+        BarItem { label: "Menu"; icon: @image-url("icons/menu.svg"); on: Ui.tab == "menu" || Ui.tab == "about"; clicked => { Ui.tab = "menu"; } }
+    }
+}
+
+component SideItem inherits Press {
+    in property <image> icon;
+    in property <string> initials;
+    height: 36px;
+    border-radius: 8px;
+    background: root.on ? Theme.tint : root.down ? Theme.line : transparent;
+    property <color> ink: root.on ? Theme.link : Theme.text;
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 10px;
+        spacing: 10px;
+        Rectangle {
+            width: 20px;
+            if root.initials == "": Icon { source: root.icon; size: 18px; colour: root.on ? Theme.link : Theme.muted; }
+            if root.initials != "": Text { text: root.initials; color: root.on ? Theme.link : Theme.muted; font-size: 12px; font-weight: 600; accessible-role: none; }
+        }
+        Text { text: root.label; color: root.ink; font-size: 14px; font-weight: root.on ? 600 : 500; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+    }
+}
+
+component ProfileButton inherits Press {
+    in property <length> text-size: 17px;
+    in property <bool> spread; // the arrow at the far end, not beside the name
+    label: Ui.active-name + ", switch profile";
+    border-radius: 10px;
+    clicked => { Ui.sheet = !Ui.sheet; }
+    HorizontalLayout {
+        alignment: root.spread ? LayoutAlignment.stretch : LayoutAlignment.start;
+        padding-left: 8px; padding-right: 8px;
+        spacing: 10px;
+        VerticalLayout { alignment: center; Mark { size: 32px; text: Ui.active-initials; } }
+        Text { text: Ui.active-name; color: Theme.text; font-size: root.text-size; font-weight: 600; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        VerticalLayout { alignment: center; Icon { source: @image-url("icons/chevron-down.svg"); size: 18px; colour: Theme.muted; } }
+    }
+}
+
+component Sidebar inherits Rectangle {
+    width: 248px;
+    background: Theme.soft;
+    Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+    VerticalLayout {
+        padding: 14px; padding-left: 12px; padding-right: 12px;
+        spacing: 14px;
+        ProfileButton { spread: true; height: 50px; text-size: 14px; background: Theme.bg; border-width: 1px; border-color: Theme.line; }
+        Find { tall: 36px; }
+        Flickable {
+            vertical-stretch: 1;
+            content-width: self.width;
+            content-height: max(self.height, list.preferred-height);
+            list := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 14px;
+                if Ui.query == "": VerticalLayout {
+                    spacing: 2px;
+                    SideItem { label: "Home"; icon: @image-url("icons/home.svg"); on: Ui.tab == "home"; clicked => { Ui.tab = "home"; } }
+                }
+                // Every page is here, so the bar's few are not repeated.
+                for g in Ui.groups: VerticalLayout {
+                    spacing: 2px;
+                    Text { text: "  " + g.label; color: Theme.muted; font-size: 12px; font-weight: 500; accessible-role: text; accessible-label: g.label; }
+                    for p in g.pages: SideItem { label: p.label; initials: p.initials; on: Ui.tab == "page" && Ui.page-id == p.id; clicked => { Ui.open-page(p.id); } }
+                }
+                if Ui.groups.length == 0 && Ui.query != "": Note { text: "No page has that name."; }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.line; }
+        VerticalLayout {
+            spacing: 2px;
+            if Ui.can-add: SideItem { label: "Join or start something"; icon: @image-url("icons/business.svg"); clicked => { Ui.start(); } }
+            SideItem { label: "About"; icon: @image-url("icons/about.svg"); on: Ui.tab == "about"; clicked => { Ui.tab = "about"; } }
+            if Ui.can-delete: SideItem { label: "Delete my account"; icon: @image-url("icons/remove.svg"); clicked => { Ui.delete-account(); } }
+            SideItem { label: "Sign out"; icon: @image-url("icons/signout.svg"); clicked => { Ui.sign-out(); } }
+        }
+    }
+}
+
+component PageView inherits VerticalLayout {
+    padding: 16px;
+    spacing: 8px;
+    if Ui.busy: Note { text: "Loading…"; }
+    if !Ui.busy && Ui.page-note != "": Note { text: Ui.page-note; }
+    if !Ui.busy && Ui.page-note == "" && Ui.items.length == 0 && Ui.status == "": Note { text: "Nothing here yet."; }
+    // ListView virtualises, so a 1,000-row list stays cheap (the gate A bar).
+    ListView {
+        vertical-stretch: 1;
+        for it in Ui.items: Rectangle {
+            height: 64px;
+            accessible-role: list-item;
+            accessible-label: it.title + ", " + it.subtitle;
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                padding-left: 4px; padding-right: 12px;
+                Text { text: it.title; color: Theme.text; font-size: 15px; font-weight: 600; overflow: elide; }
+                if it.subtitle != "": Text { text: it.subtitle; color: Theme.muted; font-size: 13px; overflow: elide; }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+        }
+    }
+}
+
+component Head inherits Rectangle {
+    height: 60px;
+    background: Theme.bg;
+    property <bool> inner: Ui.tab == "page" || (Ui.tab == "about" && !Responsive.wide);
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+    HorizontalLayout {
+        padding: 8px;
+        spacing: 4px;
+        if root.inner: IconBtn { label: "Back"; icon: @image-url("icons/back.svg"); clicked => { Ui.back(); } }
+        if Ui.tab == "home" && !Responsive.wide: ProfileButton { horizontal-stretch: 1; }
+        if Ui.tab != "home" || Responsive.wide: HorizontalLayout {
+            padding-left: root.inner ? 0px : Responsive.wide ? 20px : 8px;
+            Heading { text: Ui.tab == "home" ? "Home" : Ui.tab == "menu" ? "Menu" : Ui.tab == "about" ? "About" : Ui.page-title; font-size: 19px; wrap: no-wrap; overflow: elide; vertical-alignment: center; }
+        }
+    }
+}
+
+export component Shell inherits Rectangle {
+    background: Theme.bg;
+    HorizontalLayout {
+        if Responsive.wide: Sidebar { }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Head { }
+            if Ui.status != "": HorizontalLayout { padding: 12px; Text { text: Ui.status; color: Theme.error; font-size: 14px; wrap: word-wrap; accessible-role: text; } }
+            if Ui.tab == "home": Home { pad: Responsive.wide ? 28px : 16px; vertical-stretch: 1; }
+            if Ui.tab == "menu": Menu { pad: Responsive.wide ? 28px : 16px; vertical-stretch: 1; }
+            if Ui.tab == "about": About { vertical-stretch: 1; }
+            if Ui.tab == "page": PageView { vertical-stretch: 1; }
+            if !Responsive.wide: Bar { }
+        }
+    }
+}

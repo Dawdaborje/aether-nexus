@@ -13,17 +13,22 @@ nexus_client = { path = "../nexus_client" }
 nexus_engine = { path = "../nexus_engine" }
 nexus_platform = { path = "../nexus_platform" }
 slint = "1.19"
+webbrowser = "1.2"
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 serde.workspace = true
 serde_json.workspace = true
 semver.workspace = true
 nexus_auth = { path = "../nexus_auth" }
+url.workspace = true
 toml = { version = "1", default-features = false, features = ["parse", "serde"] }
 
 [build-dependencies]
+serde.workspace = true
+log.workspace = true
 slint-build = "1.19"
 roxmltree = "0.21"
 toml = { version = "1", default-features = false, features = ["parse", "serde"] }
 
 [dev-dependencies]
 nexus_testkit = { path = "../nexus_testkit" }
+roxmltree = "0.21"

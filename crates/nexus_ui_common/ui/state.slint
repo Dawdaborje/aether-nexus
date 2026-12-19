@@ -1,0 +1,95 @@
+// What the screens show and what they ask for. Filled and answered by src/lib.rs; no screen holds business state.
+export struct Item { title: string, subtitle: string }
+export struct Entry { id: string, label: string, initials: string }
+export struct Group { label: string, pages: [Entry] }
+export struct ProfileRow { id: string, name: string, address: string, initials: string, active: bool }
+export struct Offer { action: string, label: string, style: string }
+
+export struct Invite { id: string, name: string, words: string }
+export struct Choice { id: string, label: string, words: string, icon: image, has-icon: bool, on: bool }
+// One question the server asks. `kind`: text, long_text, number, switch, choice, choices.
+export struct Ask { id: string, label: string, help: string, kind: string, value: string, on: bool, searched: bool, options: [Choice] }
+
+export global Ui {
+    // "welcome" | "server" | "check" | "sign-in" | "code" | "named" | "opening" | "why" | "join" | "step" | "shell"
+    in-out property <string> screen: "welcome";
+    // In the shell: "home" | "menu" | "page" | "about"
+    in-out property <string> tab: "home";
+    in property <string> from; // the tab a page was opened from
+    in-out property <string> status;
+    in-out property <bool> busy;
+    in-out property <bool> sheet; // the profiles, over whichever screen is current
+    in-out property <bool> about; // the About page, over the screens before sign-in
+
+    // --- before sign-in
+    in property <[Offer]> offers; // the welcome buttons
+    in property <string> version;
+    in property <string> server; // the server in use, as shown; empty when there is none
+    in property <bool> own-server; // it is not the default one
+    in property <string> default-server; // as shown; empty when there is none
+    in property <bool> locked; // this app has one server
+    in property <bool> adding; // another profile is being added
+    in-out property <string> typed;
+    in property <string> check-id;
+    in property <bool> encrypted;
+    in property <string> user-code;
+    in property <string> code-url;
+    in property <bool> waiting; // a sign-in is under way
+    in-out property <bool> checking; // the person says they approved
+
+    // --- starting: what to do first, or add later
+    in property <bool> creating; // the sign-in is for a new account
+    in property <bool> has-organization;
+    in property <bool> can-add; // this server lets people join or start something
+    in property <[Choice]> ways; // `on`: it is for joining
+    in property <bool> can-delete; // people make their own accounts here, so they can remove them too
+    in property <[Invite]> invitations;
+    in-out property <string> code;
+    in property <[Ask]> asks;
+    in property <string> step-title;
+    in property <string> step-words;
+    in property <string> step-button;
+    in property <bool> step-last;
+    in property <bool> step-ready;
+
+    // --- profiles
+    in property <[ProfileRow]> profiles;
+    in property <string> active-name; // empty while adding one
+    in property <string> active-initials;
+    in-out property <string> new-name;
+
+    // --- the shell
+    in property <int> page-count;
+    in property <[Entry]> slots; // the bar's pages, beside Home and Menu
+    in property <[Entry]> shortcuts;
+    in property <[Group]> groups;
+    in-out property <string> query;
+    in property <string> page-id;
+    in property <string> page-title;
+    in property <string> page-note; // shown instead of rows when the page cannot be drawn
+    in property <[Item]> items;
+
+    callback act(string); // a welcome button
+    callback back() -> bool; // false when there is nowhere to go back to
+    callback use-server(string);
+    callback use-default-server();
+    callback accept-server();
+    callback sign-in(bool); // true: in this device's browser
+    callback retry();
+    callback start(); // from the menu
+    callback choose(string); // one of the ways
+    callback use-code(string);
+    callback accept-invitation(string);
+    callback write(string, string); // a question, what was typed
+    callback press-option(string, string); // a question, one of its options
+    callback search-options(string, string);
+    callback step-next();
+    callback delete-account();
+    callback open-profile(string);
+    callback add-profile();
+    callback name-profile(string); // the first name, then on to the pages
+    callback rename-profile(string);
+    callback sign-out();
+    callback open-page(string);
+    callback find(string);
+}

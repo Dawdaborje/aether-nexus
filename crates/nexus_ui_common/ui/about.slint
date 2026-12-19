@@ -1,0 +1,33 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Setup } from "setup-config.slint";
+import { Theme } from "theme.slint";
+import { Ui } from "state.slint";
+import { Heading, Note, Fact, Scroll } from "controls.slint";
+
+// Slint's royalty-free licence requires its credit to be shown somewhere in the app: it is here.
+export component About inherits Scroll {
+    VerticalLayout {
+        alignment: center;
+        spacing: 6px;
+        padding-top: 12px;
+        HorizontalLayout { alignment: center; Image { source: Setup.logo; width: 72px; height: 72px; accessible-role: none; } }
+        Heading { text: Setup.app-name; font-size: 20px; horizontal-alignment: center; }
+        Note { text: "Version " + Ui.version; horizontal-alignment: center; }
+    }
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            preferred-width: 440px;
+            max-width: 440px;
+            border-width: 1px;
+            border-color: Theme.line;
+            border-radius: Theme.box;
+            VerticalLayout {
+                if Ui.server != "": Fact { name: "Server"; value: Ui.server; }
+                Fact { name: "Licence"; value: "MIT"; }
+                Fact { name: "Interface"; value: "Made with Slint"; last: true; }
+            }
+        }
+    }
+    AboutSlint { }
+}

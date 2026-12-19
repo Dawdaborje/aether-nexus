@@ -1,0 +1,44 @@
+import { Theme } from "theme.slint";
+import { Ui, Entry } from "state.slint";
+import { Btn, Press, Mark, Heading, Note, Scroll } from "controls.slint";
+
+export component Tiles inherits Rectangle {
+    in property <[Entry]> pages;
+    property <int> columns: max(4, floor(root.width / 104px));
+    property <length> cell: root.width / root.columns;
+    height: ceil(root.pages.length / root.columns) * 108px;
+    for p[i] in root.pages: tile := Press {
+        x: mod(i, root.columns) * root.cell;
+        y: floor(i / root.columns) * 108px;
+        width: root.cell;
+        height: 100px;
+        border-radius: 12px;
+        label: p.label;
+        clicked => { Ui.open-page(p.id); }
+        VerticalLayout {
+            alignment: start;
+            spacing: 6px;
+            HorizontalLayout {
+                alignment: center;
+                Mark { size: 56px; text: p.initials; background: tile.down ? Theme.tint : Theme.soft; ink: Theme.link; border-width: 1px; border-color: Theme.line; }
+            }
+            Text { text: p.label; color: Theme.text; font-size: 13px; font-weight: 500; horizontal-alignment: center; wrap: word-wrap; overflow: elide; height: 36px; }
+        }
+    }
+}
+
+// shortcut: shortcuts are the first pages the server lists; its home cards and their order come with step 6.
+export component Home inherits Scroll {
+    VerticalLayout {
+        spacing: 12px;
+        HorizontalLayout {
+            height: 44px;
+            Heading { text: "Shortcuts"; vertical-alignment: center; horizontal-stretch: 1; }
+            if Ui.page-count > Ui.shortcuts.length: Btn { kind: "link"; label: "See all"; clicked => { Ui.tab = "menu"; } }
+        }
+        if Ui.shortcuts.length > 0: Tiles { pages: Ui.shortcuts; }
+        if Ui.shortcuts.length == 0 && Ui.busy: Note { text: "Loading…"; }
+        if Ui.shortcuts.length == 0 && !Ui.busy: Note { text: "Nothing opens in this app yet. Some pages work only in the browser for now. For others, ask the person who runs your business for access."; }
+        if Ui.shortcuts.length == 0 && !Ui.busy: Btn { kind: "plain"; label: "Look again"; clicked => { Ui.retry(); } }
+    }
+}

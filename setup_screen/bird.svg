@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 92 78.5" width="920" height="785">
+  <!-- the Aether bird of assets/logo.svg, cut off where it stands behind the edge of the panel -->
+    <path d="M58 40 Q54 22 66 26 Q62 32 68 40 Z" fill="#2b8cf0"/>
+    <circle cx="64" cy="72" r="38" fill="#4aa8ff"/>
+    <ellipse cx="64" cy="88" rx="24" ry="19" fill="#fff"/>
+    <ellipse cx="30" cy="80" rx="9" ry="14" transform="rotate(18 30 80)" fill="#2b8cf0"/>
+    <ellipse cx="98" cy="80" rx="9" ry="14" transform="rotate(-18 98 80)" fill="#2b8cf0"/>
+    <circle cx="51" cy="66" r="6" fill="#1b2a4a"/>
+    <circle cx="77" cy="66" r="6" fill="#1b2a4a"/>
+    <circle cx="53" cy="64" r="2.2" fill="#fff"/>
+    <circle cx="79" cy="64" r="2.2" fill="#fff"/>
+    <path d="M58 74 L70 74 L64 83 Z" fill="#ff9f1c"/>
+    <ellipse cx="42" cy="78" rx="6" ry="4" fill="#ff9fb3" opacity=".7"/>
+    <ellipse cx="86" cy="78" rx="6" ry="4" fill="#ff9fb3" opacity=".7"/>
+    <path d="M54 110 L54 117 M50 117 H58 M74 110 L74 117 M70 117 H78" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>

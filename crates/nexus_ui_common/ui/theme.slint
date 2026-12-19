@@ -1,0 +1,24 @@
+// The app's own look. Only the welcome screen can look different (setup.xml); the server check, the sign-in and everything
+// after it always use this one (NXS-SEC-74, NXS-SEC-80).
+export global Theme {
+    out property <color> bg: #ffffff;
+    out property <color> soft: #f5f7fa;
+    out property <color> line: #e3e7ee;
+    out property <color> field: #8793a8;
+    out property <color> text: #1b2a4a;
+    out property <color> muted: #5a6475;
+    out property <color> link: #1461bd;
+    out property <color> tint: #e8f2fd;
+    out property <color> primary: #1b2a4a;
+    out property <color> on-primary: #ffffff;
+    out property <color> mark: #4aa8ff;
+    out property <color> error: #b3261e;
+    out property <length> box: 14px;
+    out property <length> button: 12px;
+}
+
+// Below 840px the phone layout is used, on a desktop too.
+export global Responsive {
+    in property <length> width;
+    out property <bool> wide: self.width >= 840px;
+}

@@ -1,0 +1,50 @@
+import { Theme } from "theme.slint";
+import { Ui } from "state.slint";
+import { Icon, Press, Field, Heading, Note, Scroll } from "controls.slint";
+import { Tiles } from "home.slint";
+
+export component Find inherits Field {
+    label: "Find a page";
+    placeholder: "Find a page";
+    icon: @image-url("icons/search.svg");
+    tall: 44px;
+    text <=> Ui.query;
+    edited => { Ui.find(Ui.query); }
+}
+
+component SystemRow inherits Press {
+    in property <image> icon;
+    in property <bool> last;
+    height: 50px;
+    background: root.down ? Theme.soft : transparent;
+    HorizontalLayout {
+        padding-left: 14px; padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Icon { source: root.icon; size: 20px; colour: Theme.muted; } }
+        Text { text: root.label; color: Theme.text; font-size: 15px; font-weight: 500; vertical-alignment: center; horizontal-stretch: 1; }
+        VerticalLayout { alignment: center; Icon { source: @image-url("icons/chevron-right.svg"); size: 16px; colour: Theme.muted; } }
+    }
+    if !root.last: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+}
+
+export component Menu inherits Scroll {
+    Find { }
+    for g in Ui.groups: VerticalLayout {
+        spacing: 10px;
+        Heading { text: g.label; }
+        Tiles { pages: g.pages; }
+    }
+    if Ui.groups.length == 0 && Ui.query != "": Note { text: "No page has that name."; }
+    Rectangle {
+        border-width: 1px;
+        border-color: Theme.line;
+        border-radius: Theme.box;
+        clip: true;
+        VerticalLayout {
+            if Ui.can-add: SystemRow { label: "Join or start something"; icon: @image-url("icons/business.svg"); clicked => { Ui.start(); } }
+            SystemRow { label: "About"; icon: @image-url("icons/about.svg"); clicked => { Ui.tab = "about"; } }
+            if Ui.can-delete: SystemRow { label: "Delete my account"; icon: @image-url("icons/remove.svg"); clicked => { Ui.delete-account(); } }
+            SystemRow { label: "Sign out"; icon: @image-url("icons/signout.svg"); last: true; clicked => { Ui.sign-out(); } }
+        }
+    }
+}

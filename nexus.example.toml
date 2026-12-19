@@ -1,11 +1,18 @@
+# The [server] part of nexus.toml is also built into the app as its default server, so check it before `just apk`.
 # Copy to nexus.toml (desktop run, or NEXUS_CONFIG=path) or push to the phone with `just push-config`.
 
+# [app]                                  # read at BUILD time: makes the build your own
+# name = "Bakau Clinic"
+# id = "gm.bakauclinic.app"              # for Android also set it in apps/mobile/Cargo.toml
+
 [server]
-address = "https://aether.example.com"   # connect here at start, no typing
-# server_id = "srv_..."                  # optional: refuse any other server
+address = "https://aether.example.com"   # the default server: no typing
+# server_id = "srv_..."                  # optional: refuse this address if another server answers
+# label = "My clinic"                    # optional: the name of the first profile on it
+# change = false                         # optional, read at BUILD time: the app has no other server
 
 [log]
 level = "debug"                          # trace | debug | info | warn | error (NEXUS_LOG overrides)
 
 [ui]
-setup_screen = "setup_screen"            # folder with setup.xml (style + wording); read at BUILD time, relative to this file
+setup_screen = "setup_screen"            # folder with setup.xml (the welcome screen); read at BUILD time, relative to this file

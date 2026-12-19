@@ -5,7 +5,7 @@ status: proposal
 
 # Responsive pages and themes for small screens
 
-**Status: proposal.** This document answers two questions: how a plugin writes **one page that works on a phone, a tablet
+**Status: proposal.** Themes are the next step ([roadmap](../roadmap.md), 6b). This document answers two questions: how a plugin writes **one page that works on a phone, a tablet
 and a desktop window**, and how a **theme plugin** styles Nexus for small screens. It changes one earlier decision
 (section 2) and adds requirements `NXS-SEC-73` to `NXS-SEC-77` to [Security](security.md). Read it with
 [Architecture](architecture.md) (page model, section 5) and [Desktop and mobile clients](desktop-mobile-clients.md).

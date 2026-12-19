@@ -88,6 +88,134 @@ pub struct Discovery {
     pub organizations_selectable: bool,
     /// RFC 3339. Used only to detect gross clock skew, never for authorization.
     pub server_time: String,
+    /// Left out when nobody can sign up here, and by servers older than sign-up.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sign_up: Option<SignUp>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SignUp {
+    /// What a person may do after signing up: `join`, `business`. Others, from a newer server, are not drawn.
+    #[serde(default)]
+    pub choices: Vec<String>,
+}
+
+/// What someone can do first, or add later: `GET /start`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Start {
+    pub has_organization: bool,
+    /// The cards to choose from, as the server's administrator made them.
+    pub ways: Vec<Way>,
+    pub invitations: Vec<Invitation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Invitation {
+    pub id: String,
+    #[serde(default)]
+    pub organization: Option<String>,
+    /// How the organization calls the role it gives.
+    #[serde(default)]
+    pub role_label: Option<String>,
+}
+
+/// One thing to start.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Way {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub words: String,
+    /// SVG markup; empty for none.
+    #[serde(default)]
+    pub icon: String,
+    /// What it does: `join` (an invitation) or `organization` (steps to make one). Others, from a newer server, are not drawn.
+    pub to: String,
+}
+
+/// What is asked on the way: `GET /start/ways/{id}`. Made of the server's settings and its plugins' own questions.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct StartFlow {
+    /// What the last button says.
+    pub submit: String,
+    pub steps: Vec<StartStep>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct StartStep {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub words: String,
+    #[serde(default)]
+    pub when: Option<When>,
+    pub fields: Vec<StartField>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct StartField {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub help: Option<String>,
+    /// `text`, `long_text`, `number`, `switch`, `choice` or `choices`.
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub required: bool,
+    #[serde(default)]
+    pub default: Option<serde_json::Value>,
+    #[serde(default)]
+    pub options: Vec<StartOption>,
+    #[serde(default)]
+    pub when: Option<When>,
+    /// Choosing an option answers other questions too: option, question, answer.
+    #[serde(default)]
+    pub sets: BTreeMap<String, BTreeMap<String, serde_json::Value>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct StartOption {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub words: Option<String>,
+    #[serde(default)]
+    pub icon: Option<String>,
+}
+
+/// Asked only when an earlier question has one of these answers.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct When {
+    pub field: String,
+    pub any: Vec<String>,
+}
+
+/// The person is in an organization now.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Entered {
+    pub organization: Organization,
+    pub next: EnteredNext,
+    /// The organization is there, but not every app it was to start with.
+    #[serde(default)]
+    pub apps_failed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Organization {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EnteredNext {
+    /// This sign-in works there already.
+    Open,
+    /// It asks for a second factor, which only the browser can give.
+    SignIn,
+    /// This sign-in belongs to another organization: the new one needs a profile of its own.
+    AddProfile,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

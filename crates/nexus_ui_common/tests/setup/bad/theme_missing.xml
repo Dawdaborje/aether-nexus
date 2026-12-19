@@ -1,0 +1,8 @@
+<!-- 2: <theme> is missing -->
+<setup version="2">
+
+<logo src="logo.svg"/>
+<welcome layout="picture" picture="logo" title="Clinic" text="Book a visit.">
+<button action="sign_in" label="Log in"/>
+</welcome>
+</setup>

@@ -40,6 +40,12 @@ pub struct State {
     pub fail: VecDeque<(u16, Option<u64>)>,
     /// Record writes received: `{ page, action, id, input }`.
     pub writes: Vec<Value>,
+    /// What discovery says about signing up.
+    pub sign_up: Option<Value>,
+    /// The signed-in person is in an organization.
+    pub in_organization: bool,
+    /// What joining or starting a business answers as `next`.
+    pub next: String,
     codes: HashMap<String, (String, String)>,
     /// Device-code sign-ins by device code: (user code, decision: None pending, Some(true) approved, Some(false) refused).
     devices: HashMap<String, (String, Option<bool>)>,
@@ -129,6 +135,9 @@ impl FakeServer {
             hits: BTreeMap::new(),
             fail: VecDeque::new(),
             writes: Vec::new(),
+            sign_up: None,
+            in_organization: true,
+            next: "open".into(),
             codes: HashMap::new(),
             devices: HashMap::new(),
             keys: HashMap::new(),
@@ -144,6 +153,9 @@ impl FakeServer {
             .route("/auth/token", post(token))
             .route("/auth/device", post(device_start))
             .route("/auth/revoke", post(revoke))
+            .route("/start", get(start))
+            .route("/start/join", post(join))
+            .route("/start/ways/business", get(steps).post(start_way))
             .route("/catalog", get(catalog))
             .route("/pages/{id}", get(page))
             .route("/pages/{id}/data/{source}", get(rows))
@@ -215,7 +227,57 @@ fn authed(state: &Shared, headers: &HeaderMap) -> Result<String, Response> {
 async fn discovery(Extract(state): Extract<Shared>) -> Response {
     count(&state, "GET /discovery");
     let s = state.lock().unwrap();
-    Json(json!({ "server_id": s.server_id, "protocol_min": 1, "protocol_max": 1, "auth_methods": ["authorization_code_pkce", "device_code"], "min_client_versions": {}, "organizations_selectable": false, "server_time": "2026-12-06T00:00:00Z" })).into_response()
+    let mut found = json!({ "server_id": s.server_id, "protocol_min": 1, "protocol_max": 1, "auth_methods": ["authorization_code_pkce", "device_code"], "min_client_versions": {}, "organizations_selectable": false, "server_time": "2026-12-06T00:00:00Z" });
+    if let Some(sign_up) = &s.sign_up {
+        found["sign_up"] = sign_up.clone();
+    }
+    Json(found).into_response()
+}
+
+async fn start(Extract(state): Extract<Shared>, headers: HeaderMap) -> Response {
+    count(&state, "GET /start");
+    if let Err(response) = authed(&state, &headers) {
+        return response;
+    }
+    let s = state.lock().unwrap();
+    let ways = json!([{ "id": "business", "label": "Run a business", "words": "", "icon": "", "to": "organization" }, { "id": "join", "label": "Join", "to": "join" }]);
+    Json(json!({ "has_organization": s.in_organization, "ways": ways, "invitations": [
+        { "id": "i1", "org_db": "acme", "organization": "Acme", "role": "clerk", "role_label": "Clerk", "expires_at": "2026-12-31T00:00:00Z" }
+    ] })).into_response()
+}
+
+fn entered(state: &Shared, id: &str, name: &str) -> Response {
+    let mut s = state.lock().unwrap();
+    s.in_organization |= s.next == "open";
+    Json(json!({ "organization": { "id": id, "name": name }, "next": s.next, "apps_failed": false })).into_response()
+}
+
+/// `GOOD` is the one code that works.
+async fn join(Extract(state): Extract<Shared>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
+    count(&state, "POST /start/join");
+    match authed(&state, &headers) {
+        Ok(_) if body == json!({ "code": "GOOD" }) || body == json!({ "invitation": "i1" }) => entered(&state, "acme", "Acme"),
+        Ok(_) => failure(400, None, "This invitation does not work."),
+        Err(response) => response,
+    }
+}
+
+async fn steps(Extract(state): Extract<Shared>, headers: HeaderMap) -> Response {
+    match authed(&state, &headers) {
+        Ok(_) => Json(json!({ "submit": "Create", "steps": [{ "id": "about", "title": "Yours", "fields": [{ "id": "name", "label": "Name", "type": "text", "required": true }] }] })).into_response(),
+        Err(response) => response,
+    }
+}
+
+async fn start_way(Extract(state): Extract<Shared>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
+    match authed(&state, &headers) {
+        Ok(_) => {
+            let name = body["answers"]["name"].as_str().unwrap_or_default().to_string();
+            state.lock().unwrap().writes.push(body);
+            entered(&state, &name.to_lowercase(), &name)
+        }
+        Err(response) => response,
+    }
 }
 
 fn issue(s: &mut State, device: &str) -> Value {
@@ -312,6 +374,9 @@ async fn catalog(Extract(state): Extract<Shared>, headers: HeaderMap) -> Respons
     count(&state, "GET /catalog");
     if let Err(response) = authed(&state, &headers) {
         return response;
+    }
+    if !state.lock().unwrap().in_organization {
+        return failure_reason(403, "no_organization");
     }
     let body = state.lock().unwrap().catalog.clone();
     let etag = body["etag"].as_str().unwrap_or("\"none\"").to_string();

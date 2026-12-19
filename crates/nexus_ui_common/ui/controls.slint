@@ -1,0 +1,190 @@
+import { Theme } from "theme.slint";
+
+export component Icon inherits Image {
+    in property <length> size: 22px;
+    in property <color> colour: Theme.text;
+    width: root.size;
+    height: root.size;
+    colorize: root.colour;
+    accessible-role: none;
+}
+
+// Anything that can be pressed: by touch, by keyboard and by a screen reader.
+export component Press inherits Rectangle {
+    in property <string> label;
+    in property <string> help;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    out property <bool> down: touch.pressed;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-description: root.help;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    keys := FocusScope {
+        focus-on-click: false;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+        touch := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { root.clicked(); }
+        }
+    }
+    @children
+    if keys.has-focus: Rectangle {
+        border-width: 2px;
+        border-color: Theme.link;
+        border-radius: root.border-radius;
+    }
+}
+
+export component Btn inherits Press {
+    in property <string> kind: "primary"; // "primary" | "plain" | "link"
+    in property <image> icon;
+    in property <color> fill: Theme.primary;
+    in property <color> on-fill: Theme.on-primary;
+    in property <color> page: Theme.bg;
+    in property <color> ink: Theme.text;
+    in property <color> line: Theme.line;
+    in property <color> link: Theme.link;
+    in property <length> radius: Theme.button;
+    property <color> base: root.kind == "primary" ? root.fill : root.page;
+    property <color> words: root.kind == "primary" ? root.on-fill : root.kind == "link" ? root.link : root.ink;
+    min-height: root.kind == "link" ? 44px : 52px;
+    border-radius: root.radius;
+    border-width: root.kind == "plain" ? 1px : 0px;
+    border-color: root.line;
+    background: root.down ? root.base.mix(root.words, 0.88) : root.base;
+    opacity: root.enabled ? 1 : 0.6;
+    HorizontalLayout {
+        alignment: center;
+        padding-left: 16px; padding-right: 16px;
+        spacing: 8px;
+        if root.icon.width > 0: VerticalLayout { alignment: center; Icon { source: root.icon; size: 18px; colour: root.words; } }
+        Text {
+            text: root.label;
+            color: root.words;
+            font-size: root.kind == "link" ? 15px : 16px;
+            font-weight: root.kind == "plain" ? 500 : 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+export component IconBtn inherits Press {
+    in property <image> icon;
+    in property <color> colour: Theme.text;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: root.down ? Theme.tint : transparent;
+    Icon { source: root.icon; colour: root.colour; }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> label;
+    in property <string> placeholder;
+    in property <image> icon;
+    in property <length> tall: 52px;
+    callback accepted();
+    callback edited();
+    height: root.tall;
+    background: Theme.bg;
+    border-width: input.has-focus ? 2px : 1px;
+    border-color: input.has-focus ? Theme.link : Theme.field;
+    border-radius: 10px;
+    forward-focus: input;
+    TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    HorizontalLayout {
+        padding-left: 14px; padding-right: 14px;
+        spacing: 10px;
+        if root.icon.width > 0: VerticalLayout { alignment: center; Icon { source: root.icon; size: 18px; colour: Theme.muted; } }
+        Rectangle {
+            clip: true;
+            if input.text == "": Text { x: 0px; width: 100%; text: root.placeholder; color: Theme.muted; font-size: 16px; vertical-alignment: center; overflow: elide; }
+            input := TextInput {
+                x: 0px;
+                width: 100%;
+                height: 100%;
+                single-line: true;
+                font-size: 16px;
+                color: Theme.text;
+                vertical-alignment: center;
+                accessible-role: text-input;
+                accessible-label: root.label;
+                accessible-placeholder-text: root.placeholder;
+                accepted => { root.accepted(); }
+                edited => { root.edited(); }
+            }
+        }
+    }
+}
+
+// A square with the first letters of a name. shortcut: pages have no icon of their own until the server sends one (step 6).
+export component Mark inherits Rectangle {
+    in property <string> text;
+    in property <length> size: 40px;
+    in property <color> ink: Theme.text;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size * 0.28;
+    background: Theme.mark;
+    Text { text: root.text; color: root.ink; font-size: root.size * 0.36; font-weight: 600; accessible-role: none; }
+}
+
+export component Heading inherits Text {
+    color: Theme.text;
+    font-size: 16px;
+    font-weight: 600;
+    wrap: word-wrap;
+    accessible-role: text;
+    accessible-label: self.text;
+}
+
+export component Note inherits Text {
+    color: Theme.muted;
+    font-size: 14px;
+    wrap: word-wrap;
+}
+
+// Two columns of a box: a name and a value.
+export component Fact inherits Rectangle {
+    in property <string> name;
+    in property <string> value;
+    in property <color> ink: Theme.text;
+    in property <bool> last;
+    accessible-role: text;
+    accessible-label: root.name + ": " + root.value;
+    HorizontalLayout {
+        padding: 15px;
+        spacing: 16px;
+        Text { text: root.name; color: Theme.muted; font-size: 15px; horizontal-stretch: 0; }
+        Text { text: root.value; color: root.ink; font-size: 15px; font-weight: 500; wrap: word-wrap; horizontal-alignment: right; horizontal-stretch: 1; }
+    }
+    if !root.last: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+}
+
+// A column that scrolls when it does not fit.
+export component Scroll inherits Flickable {
+    in property <length> pad: 16px;
+    in property <length> gap: 24px;
+    content-width: self.width;
+    content-height: max(self.height, body.preferred-height);
+    body := VerticalLayout {
+        width: root.width;
+        alignment: start;
+        padding: root.pad;
+        spacing: root.gap;
+        @children
+    }
+}

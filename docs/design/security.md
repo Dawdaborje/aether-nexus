@@ -5,7 +5,8 @@ status: proposal
 
 # Aether Nexus security design
 
-**Status: proposal.** This document is the threat model and the security requirements for Nexus and for the Aether server
+**Status: proposal.** Part of what it asks for is built (sign-in, devices, per-profile key storage), but nobody has gone through the
+checklist yet; that happens before 1.0 ([roadmap](../roadmap.md)). This document is the threat model and the security requirements for Nexus and for the Aether server
 work it needs. Requirements are numbered `NXS-SEC-nn` (numbers 19, 24, 28 and 29 are unassigned and reserved) and are referenced from [Architecture](architecture.md). A
 requirement says **must** when a release is blocked without it, **should** when it is expected unless a recorded reason
 says otherwise. Statements about Aether marked **today** come from its architecture docs; **needed** means it does not

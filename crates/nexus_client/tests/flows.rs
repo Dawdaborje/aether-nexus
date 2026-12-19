@@ -21,6 +21,10 @@ fn http(world: &World) -> Http {
     Http::new(&world.server.url, descriptor).unwrap().with_backoff(1)
 }
 
+fn vault(world: &World, server_id: &str) -> Vault {
+    Vault::new(world.store.clone(), server_id, "p1").unwrap()
+}
+
 async fn world() -> World {
     let clock = Arc::new(FixedClock::new(1_800_000_000));
     World { server: FakeServer::start(clock.clone()).await, clock, store: Arc::new(MemorySecrets::default()) }
@@ -30,7 +34,7 @@ async fn sign_in(world: &World) -> Connection {
     let pkce = Pkce::new();
     let code = world.server.issue_code(&pkce.challenge, REDIRECT);
     let info = DeviceInfo { name: "test".into(), platform: "linux".into(), app_version: "0.1.0".into() };
-    Connection::sign_in(http(world), "srv_fake", world.store.clone(), world.clock.clone(), &code, &pkce.verifier, REDIRECT, &info).await.unwrap()
+    Connection::sign_in(http(world), "srv_fake", vault(world, "srv_fake"), world.clock.clone(), &code, &pkce.verifier, REDIRECT, &info).await.unwrap()
 }
 
 fn input(title: &str) -> Map<String, Value> {
@@ -43,7 +47,7 @@ async fn signing_in_keeps_the_credentials_in_the_secret_store_and_the_account_wo
     let info = discover(&http(&w)).await.unwrap();
     assert_eq!(info.server_id, "srv_fake");
     let connection = sign_in(&w).await;
-    assert_eq!(w.store.keys(), ["nexus/srv_fake/device_id", "nexus/srv_fake/device_key", "nexus/srv_fake/refresh"], "and nothing else: no access token");
+    assert_eq!(w.store.keys(), ["nexus/srv_fake/p1/device_id", "nexus/srv_fake/p1/device_key", "nexus/srv_fake/p1/refresh"], "and nothing else: no access token");
     assert!(connection.catalog(None).await.unwrap().unwrap().groups.is_empty());
     assert!(connection.catalog(Some("\"cat-1\"")).await.unwrap().is_none(), "a current ETag is a 304");
     assert_eq!(w.server.hits("POST /auth/token"), 1, "the sign-in is the only token call so far");
@@ -55,11 +59,11 @@ async fn a_code_for_another_challenge_or_a_server_with_another_id_gets_nothing()
     let (pkce, other) = (Pkce::new(), Pkce::new());
     let code = w.server.issue_code(&other.challenge, REDIRECT);
     let info = DeviceInfo { name: "t".into(), platform: "linux".into(), app_version: "0.1.0".into() };
-    let wrong = Connection::sign_in(http(&w), "srv_fake", w.store.clone(), w.clock.clone(), &code, &pkce.verifier, REDIRECT, &info).await;
+    let wrong = Connection::sign_in(http(&w), "srv_fake", vault(&w, "srv_fake"), w.clock.clone(), &code, &pkce.verifier, REDIRECT, &info).await;
     assert!(matches!(wrong, Err(Error::Api(ref e)) if e.status == 400), "the verifier is not the one the code was made for");
     // The server's id is not the one the person confirmed (NXS-SEC-02): refused, and nothing stored.
     let code = w.server.issue_code(&pkce.challenge, REDIRECT);
-    let changed = Connection::sign_in(http(&w), "srv_other", w.store.clone(), w.clock.clone(), &code, &pkce.verifier, REDIRECT, &info).await;
+    let changed = Connection::sign_in(http(&w), "srv_other", vault(&w, "srv_other"), w.clock.clone(), &code, &pkce.verifier, REDIRECT, &info).await;
     assert!(matches!(changed, Err(Error::ServerChanged { ref expected, ref got }) if expected == "srv_other" && got == "srv_fake"));
     assert!(w.store.keys().is_empty());
 }
@@ -68,11 +72,11 @@ async fn a_code_for_another_challenge_or_a_server_with_another_id_gets_nothing()
 async fn an_access_token_that_ran_out_is_replaced_and_the_refresh_token_rotates() {
     let w = world().await;
     let connection = sign_in(&w).await;
-    let before = w.store.get("nexus/srv_fake/refresh").unwrap().unwrap();
+    let before = w.store.get("nexus/srv_fake/p1/refresh").unwrap().unwrap();
     w.clock.advance(601);
     connection.catalog(None).await.unwrap();
     assert_eq!(w.server.hits("POST /auth/token"), 2);
-    assert_ne!(w.store.get("nexus/srv_fake/refresh").unwrap().unwrap(), before, "a new refresh token was kept");
+    assert_ne!(w.store.get("nexus/srv_fake/p1/refresh").unwrap().unwrap(), before, "a new refresh token was kept");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -104,8 +108,8 @@ async fn a_removed_device_is_signed_out_and_its_dead_refresh_token_forgotten() {
     let id = connection.device_id().unwrap().unwrap();
     connection.remove_device(&id).await.unwrap();
     assert!(matches!(connection.catalog(None).await, Err(Error::SignedOut)));
-    assert!(w.store.get("nexus/srv_fake/refresh").unwrap().is_none());
-    assert!(w.store.get("nexus/srv_fake/device_key").unwrap().is_some(), "the key stays for the next sign-in");
+    assert!(w.store.get("nexus/srv_fake/p1/refresh").unwrap().is_none());
+    assert!(w.store.get("nexus/srv_fake/p1/device_key").unwrap().is_some(), "the key stays for the next sign-in");
     assert!(matches!(connection.catalog(None).await, Err(Error::SignedOut)), "and it stays signed out");
 }
 
@@ -115,21 +119,21 @@ async fn a_copied_refresh_token_is_no_use_without_the_devices_key() {
     let _victim = sign_in(&w).await;
     // A thief has the refresh token (copied from the secret store) but not the key.
     let thief_store = Arc::new(MemorySecrets::default());
-    let vault = Vault::new(thief_store.clone(), "srv_fake").unwrap();
-    vault.save_refresh_token(&String::from_utf8(w.store.get("nexus/srv_fake/refresh").unwrap().unwrap()).unwrap()).unwrap();
+    let vault = Vault::new(thief_store, "srv_fake", "p1").unwrap();
+    vault.save_refresh_token(&String::from_utf8(w.store.get("nexus/srv_fake/p1/refresh").unwrap().unwrap()).unwrap()).unwrap();
     vault.save_device_key(&nexus_auth::DeviceKey::generate()).unwrap();
-    let thief = Connection::resume(http(&w), "srv_fake", thief_store, w.clock.clone()).unwrap().unwrap();
+    let thief = Connection::resume(http(&w), "srv_fake", vault, w.clock.clone()).unwrap().unwrap();
     assert!(matches!(thief.catalog(None).await, Err(Error::SignedOut)));
 }
 
 #[tokio::test]
 async fn a_new_run_resumes_from_the_secret_store_and_an_empty_store_has_nothing_to_resume() {
     let w = world().await;
-    assert!(Connection::resume(http(&w), "srv_fake", w.store.clone(), w.clock.clone()).unwrap().is_none());
+    assert!(Connection::resume(http(&w), "srv_fake", vault(&w, "srv_fake"), w.clock.clone()).unwrap().is_none());
     drop(sign_in(&w).await);
-    let again = Connection::resume(http(&w), "srv_fake", w.store.clone(), w.clock.clone()).unwrap().unwrap();
+    let again = Connection::resume(http(&w), "srv_fake", vault(&w, "srv_fake"), w.clock.clone()).unwrap().unwrap();
     assert!(again.catalog(None).await.unwrap().is_some(), "the first call refreshes");
-    assert!(Connection::resume(http(&w), "srv_other", w.store.clone(), w.clock.clone()).unwrap().is_none(), "credentials are per server");
+    assert!(Connection::resume(http(&w), "srv_other", vault(&w, "srv_other"), w.clock.clone()).unwrap().is_none(), "credentials are per server");
 }
 
 #[tokio::test]

@@ -1,233 +1,55 @@
-// The screens both apps share (architecture.md section 3). Draws and forwards taps; holds no business state.
-import { ListView, AboutSlint } from "std-widgets.slint";
-import { Setup } from "setup.slint";
+// The window both apps share (architecture.md section 3): which screen is on, and the room the phone leaves for it.
+import { Setup, WelcomeButton } from "setup-config.slint";
+import { Theme, Responsive } from "theme.slint";
+import { Ui, Item, Entry, Group, ProfileRow, Offer, Invite, Choice } from "state.slint";
+import { Welcome, Server, Check, SignIn, Code, Named, Opening, AboutCover } from "setup.slint";
+import { Why, Join, Questions } from "start.slint";
+import { About } from "about.slint";
+import { Profiles } from "profiles.slint";
+import { Shell } from "shell.slint";
 
-export global Theme {
-    out property <color> bg: Setup.bg;
-    out property <color> surface: Setup.surface;
-    out property <color> text: Setup.text;
-    out property <color> muted: Setup.muted;
-    out property <color> accent: Setup.accent;
-    out property <color> error: Setup.error;
-    out property <length> pad: Setup.pad;
-    out property <length> button-radius: Setup.button-radius;
-}
-
-// Size classes of section 5.3a: compact < 600px, medium < 840px, else expanded.
-export global Responsive {
-    in property <length> width;
-    out property <string> size-class: width < 600px ? "compact" : width < 840px ? "medium" : "expanded";
-}
-
-export struct Item { title: string, subtitle: string }
-export struct Entry { id: string, label: string, group: string }
-
-component Btn inherits Rectangle {
-    in property <string> label;
-    callback clicked;
-    min-height: 48px; // touch target
-    background: ta.pressed ? Theme.accent.darker(0.2) : Theme.accent;
-    border-radius: Theme.button-radius;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
-    Text { text: root.label; color: white; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-    ta := TouchArea { clicked => { root.clicked(); } }
-}
-
-component Tab inherits Rectangle {
-    in property <string> label;
-    in property <bool> selected;
-    callback clicked;
-    horizontal-stretch: 1;
-    min-height: 40px;
-    accessible-role: tab;
-    accessible-label: root.label;
-    accessible-checked: root.selected;
-    accessible-action-default => { root.clicked(); }
-    Rectangle { y: parent.height - 2px; height: 2px; background: root.selected ? Theme.accent : Setup.card-border; }
-    Text { text: root.label; color: root.selected ? Theme.accent : Theme.muted; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-    TouchArea { clicked => { root.clicked(); } }
-}
-
-component TextLink inherits Rectangle {
-    in property <string> label;
-    callback clicked;
-    min-height: 32px;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
-    Text { text: root.label; color: Theme.muted; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
-    TouchArea { clicked => { root.clicked(); } }
-}
+export { Setup, WelcomeButton, Ui, Item, Entry, Group, ProfileRow, Offer, Invite, Choice }
 
 export component MainWindow inherits Window {
-    // "connect" | "code" | "catalog" | "page"
-    in property <string> screen: "connect";
-    in property <string> status;
-    in property <bool> busy;
-    in property <string> user-code;
-    in property <string> verify-url;
-    in property <string> page-title;
-    in property <string> page-note; // shown instead of rows when the page cannot be drawn
-    in property <[Entry]> entries;
-    in property <[Item]> items;
-    in-out property <string> address;
-    in property <string> default-address; // the server named in the config file; empty when none
-    property <bool> custom-tab;
-    // With no configured server there is nothing to default to, so the address field is the only way in.
-    property <bool> custom: root.custom-tab || root.default-address == "";
-    property <bool> about; // the About page, drawn over whichever screen is current
-
-    callback add-server(string);
-    callback start-sign-in();
-    callback open-page(string);
-    callback back();
-    callback sign-out();
-
-    title: "MyAether";
+    title: Setup.app-name;
+    icon: Setup.logo;
     min-width: 320px;
-    // The connect and sign-in screens are a centred card on a backdrop (like a desktop login); the rest fill the window.
-    property <bool> setup: root.screen == "connect" || root.screen == "code";
-    background: root.setup ? Setup.backdrop : Theme.bg;
+    min-height: 480px;
+    preferred-width: 1120px;
+    preferred-height: 760px;
+    background: Ui.screen == "welcome" && !Ui.about ? Setup.background : Theme.bg;
+    property <string> screen: Ui.screen;
+    property <string> tab: Ui.tab;
+    property <length> top: self.safe-area-insets.top;
+    property <length> below: max(self.safe-area-insets.bottom, self.virtual-keyboard-size.height);
     init => { Responsive.width = self.width; }
     changed width => { Responsive.width = self.width; }
+    changed screen => { keys.focus(); }
+    changed tab => { Ui.status = ""; } // it was about the last one
+    forward-focus: keys;
 
-    HorizontalLayout { alignment: center;
-    VerticalLayout {
-        alignment: root.setup ? LayoutAlignment.center : LayoutAlignment.start;
-        padding: root.setup ? 24px : 0px;
-        horizontal-stretch: 1;
-        Rectangle {
-            // the centring HorizontalLayout sizes by preferred width, so state it: card width on setup screens, else the window
-            preferred-width: root.setup ? Setup.card-width : root.width;
-            max-width: root.setup ? Setup.card-width : 100000px;
-            background: root.setup ? Theme.surface : transparent;
-            border-radius: root.setup ? Setup.card-radius : 0px;
-            border-width: root.setup ? 1px : 0px;
-            border-color: Setup.card-border;
-            drop-shadow-blur: root.setup ? 40px : 0px;
-            drop-shadow-offset-y: 12px;
-            drop-shadow-color: Setup.card-shadow;
-        VerticalLayout {
-        alignment: start;
-        padding: root.setup ? Setup.card-pad : Theme.pad;
-        spacing: 12px;
-
-        if root.status != "": Text {
-            text: root.status;
-            color: Theme.error;
-            wrap: word-wrap;
-            accessible-role: text;
-        }
-
-        // Slint's royalty-free licence requires this credit to be shown somewhere in the app.
-        if root.about: VerticalLayout {
-            spacing: 12px;
-            Image { source: Setup.logo-src; width: Setup.logo-size; height: Setup.logo-size; accessible-role: none; }
-            Text { text: "MyAether"; font-size: 24px; color: Theme.text; horizontal-alignment: center; accessible-role: text; }
-            AboutSlint { }
-            Btn { label: "Back"; clicked => { root.about = false; } }
-        }
-
-        if root.screen == "connect" && !root.about: VerticalLayout {
-            spacing: 12px;
-            Image { source: Setup.logo-src; width: Setup.logo-size; height: Setup.logo-size; accessible-role: none; }
-            Text { text: Setup.connect-title; font-size: 24px; color: Theme.text; horizontal-alignment: center; accessible-role: text; }
-            Text { text: Setup.connect-subtitle; color: Theme.muted; horizontal-alignment: center; wrap: word-wrap; }
-            if root.default-address != "": HorizontalLayout {
-                Tab { label: Setup.connect-tab-default; selected: !root.custom; clicked => { root.custom-tab = false; } }
-                Tab { label: Setup.connect-tab-custom; selected: root.custom; clicked => { root.custom-tab = true; } }
+    // The Back button of a phone, and Escape on a keyboard.
+    keys := FocusScope {
+        y: root.top;
+        height: root.height - root.top - root.below;
+        key-pressed(event) => {
+            if ((event.text == Key.Back || event.text == Key.Escape) && Ui.back()) {
+                return accept;
             }
-            if !root.custom: Rectangle {
-                height: 48px;
-                Text { text: root.default-address; color: Theme.muted; font-size: 16px; vertical-alignment: center; horizontal-alignment: center; overflow: elide; accessible-role: text; }
-            }
-            if root.custom: Rectangle {
-                height: 48px;
-                border-width: 1px;
-                border-color: Setup.card-border;
-                border-radius: Setup.button-radius;
-                addr := TextInput {
-                    x: 12px; width: parent.width - 24px;
-                    text <=> root.address;
-                    single-line: true;
-                    input-type: text;
-                    font-size: 16px;
-                    color: Theme.text;
-                    vertical-alignment: center;
-                    accessible-role: text-input;
-                    accessible-label: "Server address";
-                    accessible-placeholder-text: "https://aether.example.com";
-                }
-            }
-            Btn { label: root.busy ? Setup.connect-busy : Setup.connect-button; clicked => { if (!root.busy) { root.add-server(root.custom ? root.address : root.default-address); } } }
-            TextLink { label: "About"; clicked => { root.about = true; } }
+            reject
         }
-
-        if root.screen == "code" && !root.about: VerticalLayout {
-            spacing: 12px;
-            Image { source: Setup.logo-src; width: Setup.logo-size; height: Setup.logo-size; accessible-role: none; }
-            Text { text: Setup.code-title; font-size: 24px; color: Theme.text; horizontal-alignment: center; accessible-role: text; }
-            Text { text: Setup.code-open; color: Theme.muted; wrap: word-wrap; }
-            url := TextInput { text: root.verify-url; read-only: true; wrap: word-wrap; color: Theme.accent; font-size: 16px; accessible-role: text-input; accessible-label: "Sign-in address"; }
-            Btn { label: Setup.code-copy; clicked => { url.select-all(); url.copy(); } }
-            Text { text: Setup.code-enter; color: Theme.muted; }
-            code := TextInput { text: root.user-code; read-only: true; font-size: 32px; font-weight: 700; color: Theme.text; horizontal-alignment: center; accessible-role: text-input; accessible-label: "Sign-in code"; }
-            Btn { label: Setup.code-copy; clicked => { code.select-all(); code.copy(); } }
-            Text { text: Setup.code-waiting; color: Theme.muted; }
-        }
-
-        if root.screen == "catalog" && !root.about: VerticalLayout {
-            spacing: 8px;
-            Text { text: "Pages"; font-size: 22px; color: Theme.text; accessible-role: text; }
-            Flickable {
-                vertical-stretch: 1;
-                VerticalLayout {
-                    spacing: 8px;
-                    for e in root.entries: Rectangle {
-                        height: 56px;
-                        background: Theme.surface;
-                        border-radius: 8px;
-                        accessible-role: button;
-                        accessible-label: e.label;
-                        accessible-action-default => { root.open-page(e.id); }
-                        VerticalLayout {
-                            padding: 8px;
-                            Text { text: e.label; color: Theme.text; font-size: 16px; }
-                            Text { text: e.group; color: Theme.muted; font-size: 12px; }
-                        }
-                        TouchArea { clicked => { root.open-page(e.id); } }
-                    }
-                }
-            }
-            Btn { label: "About"; clicked => { root.about = true; } }
-            Btn { label: "Sign out"; clicked => { root.sign-out(); } }
-        }
-
-        if root.screen == "page" && !root.about: VerticalLayout {
-            spacing: 8px;
-            Btn { label: "Back"; clicked => { root.back(); } }
-            Text { text: root.page-title; font-size: 22px; color: Theme.text; wrap: word-wrap; accessible-role: text; }
-            if root.page-note != "": Text { text: root.page-note; color: Theme.muted; wrap: word-wrap; }
-            // ListView virtualises, so a 1,000-row list stays cheap (the gate A bar).
-            ListView {
-                vertical-stretch: 1;
-                for it in root.items: Rectangle {
-                    height: 56px;
-                    background: Theme.surface;
-                    accessible-role: list-item;
-                    accessible-label: it.title + ", " + it.subtitle;
-                    VerticalLayout {
-                        padding: 8px;
-                        Text { text: it.title; color: Theme.text; font-size: 16px; overflow: elide; }
-                        Text { text: it.subtitle; color: Theme.muted; font-size: 12px; overflow: elide; }
-                    }
-                }
-            }
-        }
-    }
-    }
-    }
+        if Ui.screen == "welcome": Welcome { }
+        if Ui.screen == "server": Server { }
+        if Ui.screen == "check": Check { }
+        if Ui.screen == "sign-in": SignIn { }
+        if Ui.screen == "code": Code { }
+        if Ui.screen == "named": Named { }
+        if Ui.screen == "opening": Opening { }
+        if Ui.screen == "why": Why { }
+        if Ui.screen == "join": Join { }
+            if Ui.screen == "step": Questions { }
+        if Ui.screen == "shell": Shell { }
+        if Ui.about && Ui.screen != "shell": AboutCover { About { vertical-stretch: 1; } }
+        if Ui.sheet: Profiles { }
     }
 }

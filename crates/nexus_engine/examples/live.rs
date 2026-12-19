@@ -63,6 +63,7 @@ async fn main() {
         ClientCaps::full([]),
         info,
         store.clone(),
+        "live",
         Arc::new(SystemClock),
     );
 

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use nexus_client::DeviceInfo;
-use nexus_engine::{Engine, EngineError, State};
+use nexus_engine::{Engine, EngineError, Joining, State};
 use nexus_page_schema::ClientCaps;
 use nexus_protocol::ClientDescriptor;
 use nexus_testkit::{FakeServer, FixedClock, MemorySecrets};
@@ -38,6 +38,10 @@ async fn world() -> World {
 }
 
 fn engine(w: &World) -> Engine {
+    engine_of(w, "p1")
+}
+
+fn engine_of(w: &World, profile: &str) -> Engine {
     let descriptor = ClientDescriptor {
         target: "desktop".into(),
         client_version: semver::Version::new(0, 1, 0),
@@ -54,6 +58,7 @@ fn engine(w: &World) -> Engine {
         ClientCaps::full([]),
         info,
         w.store.clone(),
+        profile,
         w.clock.clone(),
     )
 }
@@ -326,4 +331,68 @@ async fn an_offline_page_serves_its_last_rows_when_the_server_is_gone_and_others
         e.rows_or_stale("tokplug.off", &source).await,
         Err(EngineError::Client(nexus_client::Error::Network(_)))
     ));
+}
+
+#[tokio::test]
+async fn two_accounts_on_one_server_keep_their_own_sign_ins() {
+    let w = world().await;
+    sign_in(&w, &mut engine_of(&w, "p1")).await;
+    sign_in(&w, &mut engine_of(&w, "p2")).await;
+    assert_eq!(w.store.keys().len(), 6, "neither replaced the other");
+    let (mut one, mut two) = (engine_of(&w, "p1"), engine_of(&w, "p2"));
+    assert!(one.resume(&w.server.url, "srv_fake").await.unwrap());
+    assert!(two.resume(&w.server.url, "srv_fake").await.unwrap());
+    one.sign_out().await.unwrap();
+    assert!(two.catalog().await.unwrap().is_some(), "signing out of one leaves the other");
+    assert!(!engine_of(&w, "p1").resume(&w.server.url, "srv_fake").await.unwrap());
+}
+
+#[tokio::test]
+async fn connecting_again_fetches_the_catalog_again() {
+    let w = world().await;
+    let mut e = engine(&w);
+    sign_in(&w, &mut e).await;
+    assert!(e.catalog().await.unwrap().is_some());
+    assert!(e.resume(&w.server.url, "srv_fake").await.unwrap());
+    assert!(e.catalog().await.unwrap().is_some(), "not \"unchanged\": the screen was cleared");
+}
+
+#[tokio::test]
+async fn someone_in_no_organization_can_only_start() {
+    let w = world().await;
+    w.server.with(|s| {
+        s.in_organization = false;
+        s.sign_up = Some(json!({ "mode": "open", "choices": ["join", "business"], "confirm_email": true }));
+    });
+    let mut e = engine(&w);
+    assert!(e.start().await.is_err(), "not before signing in");
+    sign_in(&w, &mut e).await;
+    assert_eq!(e.sign_up().unwrap().choices, ["join", "business"]);
+    assert!(e.catalog().await.unwrap_err().no_organization());
+    assert!(matches!(e.state(), State::Active { .. }), "still signed in");
+
+    let start = e.start().await.unwrap();
+    assert!(!start.has_organization);
+    assert_eq!(start.invitations[0].organization.as_deref(), Some("Acme"));
+    let refused = e.join(Joining::Code("BAD".into())).await.unwrap_err();
+    assert!(refused.to_string().contains("does not work") && !refused.no_organization());
+    let entered = e.join(Joining::Listed(start.invitations[0].id.clone())).await.unwrap();
+    assert_eq!((entered.organization.name.as_str(), entered.next), ("Acme", nexus_protocol::EnteredNext::Open));
+    assert!(e.catalog().await.unwrap().is_some(), "the same sign-in opens it");
+}
+
+#[tokio::test]
+async fn an_organization_starts_with_what_the_person_answered() {
+    let w = world().await;
+    w.server.with(|s| s.next = "add_profile".into());
+    let mut e = engine(&w);
+    sign_in(&w, &mut e).await;
+    assert!(e.sign_up().is_none(), "this server says nothing about signing up");
+    let way = e.start().await.unwrap().ways.remove(0);
+    let flow = e.steps(&way.id).await.unwrap();
+    assert_eq!((way.to.as_str(), flow.steps[0].fields[0].kind.as_str()), ("organization", "text"));
+    let answers = json!({ "name": "Kora" });
+    let entered = e.start_way(&way.id, answers.as_object().unwrap()).await.unwrap();
+    assert_eq!((entered.organization.name.as_str(), entered.next), ("Kora", nexus_protocol::EnteredNext::AddProfile));
+    assert_eq!(w.server.with(|s| s.writes.clone()), [json!({ "answers": { "name": "Kora" } })]);
 }

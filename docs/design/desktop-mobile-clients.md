@@ -1,13 +1,13 @@
 ---
 title: "Aether Nexus desktop and mobile clients"
-status: proposal
+status: partly built
 ---
 
 # Aether Nexus desktop and mobile clients
 
-**Status: proposal.** Aether Nexus will provide native desktop and mobile clients for an Aether server. Both clients are Rust applications using Slint for their UI and are shipped as separate application binaries. They may share Rust crates for protocol, cache, authentication, widget definitions, and domain logic. Aether plugins declare which pages are available to each client. The server remains responsible for routing plugin API calls and enforcing authorization.
+**Status: partly built** (see the [roadmap](../roadmap.md)). Aether Nexus provides native desktop and mobile clients for an Aether server. Both clients are Rust applications using Slint for their UI and are shipped as separate application binaries. They may share Rust crates for protocol, cache, authentication, widget definitions, and domain logic. Aether plugins declare which pages are available to each client. The server remains responsible for routing plugin API calls and enforcing authorization.
 
-This proposal covers the Nexus client architecture and the corresponding Aether server work. It builds on Aether's existing XML plugin pages, plugin capabilities, API, and compiled page views; it does not assume that the server already exposes a native-client page catalog.
+This proposal covers the Nexus client architecture and the corresponding Aether server work. It builds on Aether's existing XML plugin pages, plugin capabilities, API, and compiled page views; the server exposes a native-client page catalog under `/api/nexus/v1/`.
 
 ## Naming
 
@@ -195,7 +195,7 @@ Compilation errors should identify plugin, target directory, file, and XML locat
 
 ## Coordinated implementation plan
 
-These are Aether repository changes, tracked here so the Nexus project has one end-to-end plan. They are not claimed to be implemented yet.
+These are Aether repository changes, tracked here so the Nexus project has one end-to-end plan. Items 0 and 7 are built, and so are the basic parts of 1 to 4; check the code for the rest. What comes next is in the [roadmap](../roadmap.md).
 
 ### Aether backend
 

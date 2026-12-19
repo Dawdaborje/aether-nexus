@@ -1,0 +1,8 @@
+<!-- 5: at most 4 buttons, found 5 -->
+<setup version="2">
+<theme background="#15131c" text="#f2f0f7" primary="#ffb27a" on_primary="#2a1505" panel="#2a2538" radius="6"/>
+<logo src="logo.svg"/>
+<welcome layout="picture" picture="logo" title="Clinic" text="Book a visit.">
+<button action="sign_in" label="x"/><button action="sign_up" label="x"/><button action="scan" label="x"/><button action="about" label="x"/><button action="change_server" label="x"/>
+</welcome>
+</setup>

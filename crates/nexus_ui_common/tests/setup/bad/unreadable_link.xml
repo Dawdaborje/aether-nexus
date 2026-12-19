@@ -1,0 +1,8 @@
+<!-- 3: link on background is hard to read -->
+<setup version="2">
+<theme background="#15131c" text="#f2f0f7" primary="#ffb27a" on_primary="#2a1505" panel="#2a2538" link="#333333" radius="6"/>
+<logo src="logo.svg"/>
+<welcome layout="picture" picture="logo" title="Clinic" text="Book a visit.">
+<button action="sign_in" label="Log in"/>
+</welcome>
+</setup>

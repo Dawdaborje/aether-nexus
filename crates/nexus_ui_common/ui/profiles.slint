@@ -1,0 +1,74 @@
+import { Theme, Responsive } from "theme.slint";
+import { Ui, ProfileRow } from "state.slint";
+import { Btn, IconBtn, Icon, Press, Field, Mark, Heading } from "controls.slint";
+
+component Row inherits Press {
+    in property <ProfileRow> profile;
+    callback edit();
+    label: root.profile.name + ", " + root.profile.address + (root.profile.active ? ", in use" : "");
+    height: 64px;
+    border-radius: Theme.box;
+    background: root.profile.active ? Theme.tint : root.down ? Theme.soft : transparent;
+    clicked => { Ui.open-profile(root.profile.id); }
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 4px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Mark { text: root.profile.initials; } }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.profile.name; color: Theme.text; font-size: 15px; font-weight: 600; overflow: elide; }
+            Text { text: root.profile.address; color: Theme.muted; font-size: 13px; overflow: elide; }
+        }
+        if root.profile.active: VerticalLayout { alignment: center; Icon { source: @image-url("icons/check.svg"); colour: Theme.link; } }
+        if root.profile.active: VerticalLayout { alignment: center; IconBtn { label: "Rename or sign out"; icon: @image-url("icons/edit.svg"); colour: Theme.muted; clicked => { root.edit(); } } }
+    }
+}
+
+// The profiles: a sheet from the bottom on a phone, a box under the profile button on a wide window.
+export component Profiles inherits Rectangle {
+    property <bool> editing;
+    background: Responsive.wide ? transparent : #080c168c;
+    TouchArea { clicked => { Ui.sheet = false; } }
+    sheet := Rectangle {
+        x: Responsive.wide ? 12px : 0px;
+        y: Responsive.wide ? 72px : parent.height - self.height;
+        width: Responsive.wide ? 340px : parent.width;
+        height: min(body.preferred-height, parent.height - 80px);
+        background: Theme.bg;
+        border-radius: Responsive.wide ? Theme.box : 22px;
+        border-width: Responsive.wide ? 1px : 0px;
+        border-color: Theme.line;
+        drop-shadow-blur: Responsive.wide ? 32px : 0px;
+        drop-shadow-offset-y: 12px;
+        drop-shadow-color: #080c1647;
+        clip: true;
+        TouchArea { } // a tap beside a button does not close the sheet
+        body := VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            Heading { text: "Profiles"; font-size: 18px; }
+            if root.editing && Ui.status != "": Text { text: Ui.status; color: Theme.error; font-size: 14px; wrap: word-wrap; accessible-role: text; }
+            // Scrolls by itself, so the buttons below stay on the screen.
+            Flickable {
+                min-height: min(rows.preferred-height, 132px);
+                preferred-height: rows.preferred-height;
+                content-height: rows.preferred-height;
+                content-width: self.width;
+                rows := VerticalLayout {
+                    width: parent.width;
+                    spacing: 4px;
+                    for p in Ui.profiles: Row { profile: p; edit => { root.editing = !root.editing; } }
+                }
+            }
+            if root.editing && Ui.active-name != "": VerticalLayout {
+                spacing: 8px;
+                Field { text <=> Ui.new-name; label: "Profile name"; accepted => { Ui.rename-profile(Ui.new-name); root.editing = false; } }
+                Btn { label: "Save name"; clicked => { Ui.rename-profile(Ui.new-name); root.editing = false; } }
+                Btn { kind: "link"; label: "Sign out of " + Ui.active-name; clicked => { Ui.sign-out(); } }
+            }
+            Btn { kind: "plain"; label: "Add a profile"; icon: @image-url("icons/plus.svg"); clicked => { Ui.add-profile(); } }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "aether_nexus_desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "myaether"
+path = "src/main.rs"
+
+[dependencies]
+nexus_ui_common = { path = "../../crates/nexus_ui_common" }
+nexus_platform = { path = "../../crates/nexus_platform" }
+# The system's own keychain: Secret Service on Linux, Keychain on macOS, Credential Manager on Windows.
+keyring = { version = "3.6", default-features = false, features = ["sync-secret-service", "crypto-rust", "apple-native", "windows-native"] }
